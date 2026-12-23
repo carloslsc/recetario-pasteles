@@ -1,0 +1,127 @@
+# 03 · Reglas de negocio
+
+Cada regla tiene un **ID estable** (`RN-ÁREA-NN`). El código las cita en comentarios, así que
+si cambias una regla, busca su ID en `app/lib/` y actualiza ambos lados.
+
+Estado: ✅ implementada en la versión preliminar · 🔜 pendiente (requiere backend) · 📝 decisión tomada, aún sin código.
+
+---
+
+## RN-UNI · Unidades de medida
+
+| ID | Regla | Estado | Dónde |
+|---|---|---|---|
+| RN-UNI-01 | Unidades permitidas: `g`, `kg`, `ml`, `l`, `taza`, `cda`, `cdta`, `pza`. | ✅ | `core/unidades.dart` |
+| RN-UNI-02 | Cada unidad pertenece a un tipo: **masa** (g, kg), **volumen** (ml, l, taza, cda, cdta) o **piezas** (pza). | ✅ | `core/unidades.dart` |
+| RN-UNI-03 | Equivalencias fijas: 1 kg = 1000 g · 1 l = 1000 ml · 1 taza = 240 ml · 1 cda = 15 ml · 1 cdta = 5 ml. | ✅ | `Unidad.factorBase` |
+| RN-UNI-04 | Para sumar o comparar, todo se convierte a la unidad base de su tipo: g, ml o pza. | ✅ | `Unidad.aBase` |
+| RN-UNI-05 | **Nunca** se suman cantidades de tipos distintos (no se convierte masa a volumen). Si el mismo ingrediente aparece en g y en ml, son dos líneas distintas. | ✅ | `logic/compras.dart` |
+| RN-UNI-06 | Se aceptan fracciones al capturar: `1/2`, `½`, `1 ½`, `0,5`. | ✅ | `leerCantidad` |
+| RN-UNI-07 | Al mostrar: ≥ 1000 g se muestra en kg y ≥ 1000 ml en l, con 1 decimal; las piezas se redondean hacia arriba. | ✅ | `formatearBase` |
+| RN-UNI-08 | Sinónimos de unidades al leer texto: «gr», «gramos», «tz», «cucharada», «lata»→pza, etc. | ✅ | `Unidad.desdeTexto` |
+
+## RN-ING · Ingredientes
+
+| ID | Regla | Estado | Dónde |
+|---|---|---|---|
+| RN-ING-01 | Un ingrediente de receta tiene: nombre, cantidad (> 0), unidad, texto original (opcional) y confianza (0–1). | ✅ | `models/receta.dart` |
+| RN-ING-02 | Dos ingredientes son «el mismo» si coinciden su **clave**: nombre sin acentos, en minúsculas y pasado por la tabla de sinónimos (ej. «maicena» = «fécula de maíz», «harina» = «harina de trigo», «huevo» = «huevos»). | ✅ | `core/texto.dart` → `claveIngrediente` |
+| RN-ING-03 | La tabla de sinónimos crecerá con las correcciones del usuario (diccionario personal). | 🔜 | API |
+
+## RN-REC · Recetas
+
+| ID | Regla | Estado | Dónde |
+|---|---|---|---|
+| RN-REC-01 | **Nombre** obligatorio, 2 a 80 caracteres. | ✅ bloquea | `logic/validacion.dart` |
+| RN-REC-02 | Si ya existe una receta con el mismo nombre (sin acentos/mayúsculas) se **avisa**, pero se permite guardar. | ✅ aviso | `validarReceta` |
+| RN-REC-03 | **Porciones** = lo que rinde **un** pastel; entre 1 y 200. | ✅ bloquea | `validarReceta` |
+| RN-REC-04 | **Temperatura** del horno, si se indica, entre 100 y 260 °C. **Tiempo total** entre 1 min y 72 h. El **horneado** no puede ser mayor que el tiempo total. | ✅ bloquea | `validarReceta` |
+| RN-REC-05 | Toda receta guarda su **origen**: manual, escaneo u hoja de cálculo. No cambia al editarla. | ✅ | `OrigenReceta` |
+| RN-REC-06 | Al menos **1 ingrediente** con nombre y cantidad > 0. | ✅ bloquea | `validarReceta` |
+| RN-REC-07 | Cantidades mayores a 20 kg / 20 l o 100 piezas generan un **aviso** («parece demasiado grande»). | ✅ aviso | `validarReceta` |
+| RN-REC-08 | Sin pasos de preparación: solo **aviso**. | ✅ aviso | `validarReceta` |
+| RN-REC-09 | El costo, si se indica, no puede ser negativo. Es el costo de **un** pastel. El costo por porción = costo ÷ porciones. | ✅ | `validarReceta`, detalle |
+| RN-REC-10 | Al ver una receta, cambiar las porciones **escala** todas las cantidades por (porciones nuevas ÷ porciones originales) solo en pantalla; no modifica la receta. | ✅ | `receta_detalle_screen.dart` |
+| RN-REC-11 | Eliminar una receta pide confirmación, la quita de la lista de compras y desvincula su modelo 3D (el modelo no se borra). | ✅ | `EstadoApp.eliminarReceta` |
+| RN-REC-12 | Alérgenos sugeridos: Gluten, Lácteos, Huevo, Nueces, Cacahuate, Soya. | ✅ | `alergenosConocidos` |
+
+## RN-BUS · Búsqueda
+
+| ID | Regla | Estado | Dónde |
+|---|---|---|---|
+| RN-BUS-01 | La búsqueda ignora mayúsculas y acentos. | ✅ | `logic/busqueda.dart` |
+| RN-BUS-02 | Busca en nombre, categoría, ingredientes, molde y notas. **Todas** las palabras escritas deben aparecer en algún campo. | ✅ | `buscarRecetas` |
+| RN-BUS-03 | Orden: coincidencias en el nombre primero (más si el nombre empieza con la palabra), luego en otros campos, luego las más recientes. | ✅ | `buscarRecetas` |
+| RN-BUS-04 | Filtro «Con lo que tengo en casa»: compara la receta (1 pastel) con la despensa, ordena por menos ingredientes faltantes y oculta las que necesitan **más de 3** ingredientes que no alcanzan. | ✅ | `buscarRecetas`, `faltantesPara` |
+| RN-BUS-05 | Filtros: categoría, tiempo máximo (1 h / 2 h), dificultad, sin alérgeno, con modelo 3D, favoritas. Se combinan con «Y». | ✅ | `FiltrosBusqueda` |
+
+## RN-ESC · Escaneo de recetas
+
+| ID | Regla | Estado | Dónde |
+|---|---|---|---|
+| RN-ESC-01 | Una receta por escaneo; de 1 a **5 páginas** en orden. | ✅ | `escanear_screen.dart` |
+| RN-ESC-02 | La imagen se reduce a máx. 2400 px de ancho y calidad 85 antes de procesar. | ✅ | `ImagePicker` |
+| RN-ESC-03 | Cada campo leído trae una **confianza** (0–1). Por debajo de **0.8** se marca en amarillo para revisar. Un ingrediente sin cantidad legible queda con cantidad 0 y confianza baja. | ✅ | `umbralConfianza`, `parsearIngrediente` |
+| RN-ESC-04 | **Nada se guarda sin pasar por «Comprobar y editar».** Al guardar, el usuario confirma los campos y la confianza pasa a 1. | ✅ | `receta_editor_screen.dart` |
+| RN-ESC-05 | La lectura real se hace en 2 capas: OCR en el dispositivo (ML Kit / Apple Vision) + estructuración con Claude en la API. La clave de Claude **solo** vive en el backend. | 🔜 | API `/escaneos` |
+| RN-ESC-06 | La foto original se guarda comprimida (~300 KB) junto a la receta para compararla después. | 🔜 | API + Storage |
+| RN-ESC-07 | Validaciones de sentido común antes de mostrar: temperatura 100–260 °C, cantidades razonables (mismas de RN-REC). | ✅ | `validarReceta` |
+
+## RN-IMP · Importación desde hojas
+
+| ID | Regla | Estado | Dónde |
+|---|---|---|---|
+| RN-IMP-01 | Formatos: **.xlsx** y **.csv** (separador `,` `;` o tabulador, detectado solo). Máx. **5 MB** y **500 filas**. Se usa la primera hoja con datos. | ✅ | `logic/importacion.dart`, `importar_screen.dart` |
+| RN-IMP-02 | La primera fila no vacía son los encabezados. Las columnas se asignan solas por palabras clave del encabezado; el usuario puede cambiarlas. | ✅ | `adivinarCampo` |
+| RN-IMP-03 | Obligatorio asignar **Nombre** e **Ingredientes**. Dos columnas no pueden ir al mismo campo. | ✅ | `_faltaObligatorio` |
+| RN-IMP-04 | Celda de ingredientes: separados por `;`, salto de línea o `|`. Cada uno se interpreta como «cantidad unidad nombre» o «nombre cantidad unidad». Pasos: por salto de línea, `;` o numeración «1.», «2)». | ✅ | `logic/ingredientes_texto.dart` |
+| RN-IMP-05 | Cada fila queda **Lista**, **Duplicada** (ya existe una receta con ese nombre) o **Error** (no pasa una regla que bloquea). Las de error **no se importan** hasta corregirlas. | ✅ | `FilaImportada.estado` |
+| RN-IMP-06 | Para duplicadas el usuario elige: actualizar la existente (conserva su favorita y su modelo 3D), guardar como nueva u omitir. Por defecto: actualizar. | ✅ | `AccionDuplicada`, `importarFilas` |
+| RN-IMP-07 | Tiempos en texto: «80», «80 min», «1:20», «1 h 20». Si no se entiende (ej. «1:3O»), el campo queda vacío y marcado para revisar. | ✅ | `leerMinutos` |
+| RN-IMP-08 | Toda fila se puede editar antes de importar, con el mismo formulario y validaciones que una receta normal. | ✅ | `revisar_importacion_screen.dart` |
+| RN-IMP-09 | Google Sheets, sincronización diaria y foto de hoja de papel. | 🔜 | API |
+
+## RN-COM · Compras
+
+| ID | Regla | Estado | Dónde |
+|---|---|---|---|
+| RN-COM-01 | La lista se arma eligiendo recetas y **cuántos pasteles** de cada una (1 a 99). Poner 0 quita la receta. | ✅ | `EstadoApp.ponerPasteles` |
+| RN-COM-02 | Necesitas = Σ (cantidad del ingrediente × número de pasteles), convertido a unidad base, sumando ingredientes con la misma clave (RN-ING-02) y tipo (RN-UNI-05). | ✅ | `calcularCompras` |
+| RN-COM-03 | Comprar = máx(0, necesitas − lo que hay en la despensa). Si comprar = 0, la línea va a «Ya tengo». | ✅ | `LineaCompra.comprar` |
+| RN-COM-04 | Costo aprox. de una línea = comprar × precio por unidad base de la despensa. Si no hay precio, no suma y se indica cuántas líneas no tienen precio. El total muestra solo lo **no marcado**. | ✅ | `compras_screen.dart` |
+| RN-COM-05 | Cada línea se puede marcar/desmarcar (check). Los checks se identifican por la clave de la línea y se guardan. | ✅ | `EstadoApp.alternarComprado` |
+| RN-COM-06 | «Guardar comprados en la despensa» suma a la despensa lo que se compró de cada línea marcada y borra los checks. | ✅ | `guardarCompradosEnDespensa` |
+| RN-COM-07 | Vaciar la lista pide confirmación. | ✅ | `compras_screen.dart` |
+| RN-COM-08 | Compartir / imprimir la lista. | 🔜 | — |
+
+## RN-DES · Despensa
+
+| ID | Regla | Estado | Dónde |
+|---|---|---|---|
+| RN-DES-01 | Cada artículo tiene nombre, tipo (peso, volumen, piezas), cantidad en unidad base y precio aproximado opcional. | ✅ | `models/despensa.dart` |
+| RN-DES-02 | En pantalla se captura en kg / l / piezas y el precio por kg / l / pieza; internamente se guarda por g / ml / pza. | ✅ | `despensa_screen.dart` |
+| RN-DES-03 | Cantidad 0 = «Agotado» (se conserva el artículo para no perder su precio). | ✅ | `despensa_screen.dart` |
+
+## RN-3D · Modelos 3D
+
+| ID | Regla | Estado | Dónde |
+|---|---|---|---|
+| RN-3D-01 | Formatos aceptados al subir: **GLB, glTF, USDZ, OBJ, STL, FBX**. | ✅ | `Formato3D` |
+| RN-3D-02 | Tamaño máximo por archivo subido: **100 MB**. | ✅ | `tamanoMaximo3D` |
+| RN-3D-03 | GLB/glTF se muestran **al instante**. USDZ, OBJ, STL y FBX quedan «Pendiente de procesar» hasta que la API 3D los convierta. | ✅ | `modelos_screen.dart` |
+| RN-3D-04 | La API 3D siempre entrega: `modelo.glb` (≤ ~8 MB, ~50 mil triángulos, texturas 2K), `modelo.usdz` (realidad aumentada en iPhone), `modelo_ligero.glb` y `miniatura.webp`. | 📝 | API 3D |
+| RN-3D-05 | Una receta tiene **como máximo un** modelo principal. Un modelo puede no tener receta. Vincular un modelo a otra receta lo desvincula de la anterior. | ✅ | `EstadoApp.vincularModelo` |
+| RN-3D-06 | Video para 3D: 45 a 90 s (máx. 120 s), una vuelta a la altura del plato y otra desde arriba. | ✅ límite / 🔜 guía | `modelos_screen.dart` |
+| RN-3D-07 | El interior (capas) no sale del video exterior: el corte se dibuja con las capas de la receta o con un video de una rebanada. | 📝 | — |
+| RN-3D-08 | El video original se borra después de procesar (o se conserva 30 días en almacenamiento barato). | 📝 | API 3D |
+| RN-3D-09 | Versión preliminar: los archivos subidos viven solo en la sesión del navegador (no se guardan al recargar). | ✅ | `Modelo3D.temporal` |
+
+## RN-UI · Interfaz
+
+| ID | Regla | Estado | Dónde |
+|---|---|---|---|
+| RN-UI-01 | Responsivo: **< 600 px** teléfono (barra inferior con 5 secciones: Recetas, Buscar, Escanear, Compras, 3D) · **600–1099 px** tablet/iPad mini (riel lateral con todas) · **≥ 1100 px** escritorio (menú lateral extendido). | ✅ | `screens/shell.dart`, `Pantalla` |
+| RN-UI-02 | Áreas táctiles de al menos 44–48 px; textos con contraste ≥ 4.5:1; botones de solo ícono con `tooltip`. | ✅ | `ui/tema.dart` |
+| RN-UI-03 | Toda acción destructiva (eliminar, vaciar, restablecer) pide confirmación. | ✅ | `confirmar()` |
+| RN-UI-04 | Idioma de la interfaz: español (México). Moneda: pesos con `$` y separador de miles. | ✅ | `formatearDinero` |
+| RN-UI-05 | Campos dudosos (escaneo/importación) en **amarillo**; errores que bloquean en **rosa/rojo**; correcto en **verde**. | ✅ | editor, revisión |

@@ -1,0 +1,12 @@
+# Flutter (el resto está en app/.gitignore)
+app/build/
+app/.dart_tool/
+
+# Secretos: nunca subir claves
+.env
+.env.*
+*.pem
+
+# Sistema
+.DS_Store
+Thumbs.db

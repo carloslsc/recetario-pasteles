@@ -1,0 +1,183 @@
+import '../core/unidades.dart';
+
+/// Origen de una receta (RN-REC-05).
+enum OrigenReceta {
+  manual('Manual'),
+  escaneo('Escaneada'),
+  hoja('Hoja de cálculo');
+
+  const OrigenReceta(this.etiqueta);
+  final String etiqueta;
+}
+
+enum Dificultad {
+  facil('Fácil'),
+  media('Media'),
+  dificil('Difícil');
+
+  const Dificultad(this.etiqueta);
+  final String etiqueta;
+}
+
+const categorias = ['Pasteles', 'Cheesecakes', 'Cupcakes', 'Tartas', 'Galletas', 'Postres fríos', 'Otros'];
+
+const alergenosConocidos = ['Gluten', 'Lácteos', 'Huevo', 'Nueces', 'Cacahuate', 'Soya'];
+
+class IngredienteReceta {
+  IngredienteReceta({
+    required this.nombre,
+    required this.cantidad,
+    required this.unidad,
+    this.textoOriginal,
+    this.confianza = 1,
+  });
+
+  String nombre;
+  double cantidad;
+  Unidad unidad;
+
+  /// Texto tal como venía del escaneo o de la hoja (para auditoría).
+  String? textoOriginal;
+
+  /// 0–1. Por debajo de [umbralConfianza] se marca para revisar (RN-ESC-03).
+  double confianza;
+
+  IngredienteReceta copia() => IngredienteReceta(
+      nombre: nombre, cantidad: cantidad, unidad: unidad, textoOriginal: textoOriginal, confianza: confianza);
+
+  Map<String, dynamic> toJson() => {
+        'nombre': nombre,
+        'cantidad': cantidad,
+        'unidad': unidad.name,
+        if (textoOriginal != null) 'textoOriginal': textoOriginal,
+        'confianza': confianza,
+      };
+
+  factory IngredienteReceta.fromJson(Map<String, dynamic> j) => IngredienteReceta(
+        nombre: j['nombre'] as String,
+        cantidad: (j['cantidad'] as num).toDouble(),
+        unidad: Unidad.porNombre(j['unidad'] as String),
+        textoOriginal: j['textoOriginal'] as String?,
+        confianza: (j['confianza'] as num?)?.toDouble() ?? 1,
+      );
+}
+
+const umbralConfianza = 0.8;
+
+class Receta {
+  Receta({
+    required this.id,
+    required this.nombre,
+    this.categoria = 'Pasteles',
+    this.porciones = 8,
+    this.tiempoTotalMin,
+    this.horneadoMin,
+    this.temperaturaC,
+    this.dificultad = Dificultad.media,
+    this.molde = '',
+    this.costoAprox,
+    List<String>? alergenos,
+    List<IngredienteReceta>? ingredientes,
+    List<String>? pasos,
+    this.notas = '',
+    this.origen = OrigenReceta.manual,
+    this.favorita = false,
+    DateTime? creadaEn,
+    this.modelo3dId,
+    this.camposPorRevisar = const {},
+  })  : alergenos = alergenos ?? [],
+        ingredientes = ingredientes ?? [],
+        pasos = pasos ?? [],
+        creadaEn = creadaEn ?? DateTime.now();
+
+  final String id;
+  String nombre;
+  String categoria;
+
+  /// Porciones que rinde UN pastel.
+  int porciones;
+  int? tiempoTotalMin;
+  int? horneadoMin;
+  int? temperaturaC;
+  Dificultad dificultad;
+  String molde;
+  double? costoAprox;
+  List<String> alergenos;
+  List<IngredienteReceta> ingredientes;
+  List<String> pasos;
+  String notas;
+  OrigenReceta origen;
+  bool favorita;
+  DateTime creadaEn;
+  String? modelo3dId;
+
+  /// Campos que el escáner o la importación marcaron con baja confianza.
+  /// Solo vive durante la revisión; no se guarda.
+  Set<String> camposPorRevisar;
+
+  Receta copia({String? id}) => Receta(
+        id: id ?? this.id,
+        nombre: nombre,
+        categoria: categoria,
+        porciones: porciones,
+        tiempoTotalMin: tiempoTotalMin,
+        horneadoMin: horneadoMin,
+        temperaturaC: temperaturaC,
+        dificultad: dificultad,
+        molde: molde,
+        costoAprox: costoAprox,
+        alergenos: [...alergenos],
+        ingredientes: ingredientes.map((i) => i.copia()).toList(),
+        pasos: [...pasos],
+        notas: notas,
+        origen: origen,
+        favorita: favorita,
+        creadaEn: creadaEn,
+        modelo3dId: modelo3dId,
+        camposPorRevisar: {...camposPorRevisar},
+      );
+
+  Map<String, dynamic> toJson() => {
+        'id': id,
+        'nombre': nombre,
+        'categoria': categoria,
+        'porciones': porciones,
+        'tiempoTotalMin': tiempoTotalMin,
+        'horneadoMin': horneadoMin,
+        'temperaturaC': temperaturaC,
+        'dificultad': dificultad.name,
+        'molde': molde,
+        'costoAprox': costoAprox,
+        'alergenos': alergenos,
+        'ingredientes': ingredientes.map((i) => i.toJson()).toList(),
+        'pasos': pasos,
+        'notas': notas,
+        'origen': origen.name,
+        'favorita': favorita,
+        'creadaEn': creadaEn.toIso8601String(),
+        'modelo3dId': modelo3dId,
+      };
+
+  factory Receta.fromJson(Map<String, dynamic> j) => Receta(
+        id: j['id'] as String,
+        nombre: j['nombre'] as String,
+        categoria: j['categoria'] as String? ?? 'Pasteles',
+        porciones: j['porciones'] as int? ?? 8,
+        tiempoTotalMin: j['tiempoTotalMin'] as int?,
+        horneadoMin: j['horneadoMin'] as int?,
+        temperaturaC: j['temperaturaC'] as int?,
+        dificultad: Dificultad.values.firstWhere((d) => d.name == j['dificultad'], orElse: () => Dificultad.media),
+        molde: j['molde'] as String? ?? '',
+        costoAprox: (j['costoAprox'] as num?)?.toDouble(),
+        alergenos: (j['alergenos'] as List?)?.cast<String>() ?? [],
+        ingredientes: (j['ingredientes'] as List? ?? [])
+            .map((e) => IngredienteReceta.fromJson(e as Map<String, dynamic>))
+            .toList(),
+        pasos: (j['pasos'] as List?)?.cast<String>() ?? [],
+        notas: j['notas'] as String? ?? '',
+        origen: OrigenReceta.values.firstWhere((o) => o.name == j['origen'], orElse: () => OrigenReceta.manual),
+        favorita: j['favorita'] as bool? ?? false,
+        creadaEn: DateTime.tryParse(j['creadaEn'] as String? ?? ''),
+        modelo3dId: j['modelo3dId'] as String?,
+      );
+}

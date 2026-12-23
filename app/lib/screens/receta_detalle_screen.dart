@@ -1,0 +1,246 @@
+import 'package:flutter/material.dart';
+
+import '../core/texto.dart';
+import '../core/unidades.dart';
+import '../models/receta.dart';
+import '../state/estado_app.dart';
+import '../ui/comunes.dart';
+import '../ui/tema.dart';
+import 'receta_editor_screen.dart';
+import 'shell.dart';
+import 'visor3d_screen.dart';
+
+class RecetaDetalleScreen extends StatefulWidget {
+  const RecetaDetalleScreen({super.key, required this.recetaId});
+  final String recetaId;
+
+  @override
+  State<RecetaDetalleScreen> createState() => _RecetaDetalleScreenState();
+}
+
+class _RecetaDetalleScreenState extends State<RecetaDetalleScreen> {
+  int? porciones;
+  final tengo = <int>{};
+
+  @override
+  Widget build(BuildContext context) {
+    final estado = EstadoScope.of(context);
+    final r = estado.receta(widget.recetaId);
+    if (r == null) {
+      return Scaffold(appBar: AppBar(), body: const Center(child: Text('Esta receta ya no existe.')));
+    }
+    final p = porciones ?? r.porciones;
+    final factor = p / r.porciones;
+    final modelo = estado.modeloDeReceta(r);
+    final ancho = MediaQuery.sizeOf(context).width;
+    final dosColumnas = ancho >= 900;
+
+    final cabecera = ClipRRect(
+      borderRadius: BorderRadius.circular(dosColumnas ? 20 : 0),
+      child: SizedBox(
+        height: dosColumnas ? 300 : 220,
+        child: Stack(fit: StackFit.expand, children: [
+          IlustracionPastel(receta: r, tam: 150),
+          Positioned(
+            right: 14,
+            bottom: 14,
+            child: FilledButton.icon(
+              style: FilledButton.styleFrom(backgroundColor: Paleta.tinta),
+              onPressed: () {
+                if (modelo != null) {
+                  Navigator.of(context).push(MaterialPageRoute(builder: (_) => Visor3DScreen(modeloId: modelo.id)));
+                } else {
+                  Navigator.of(context).popUntil((r) => r.isFirst);
+                  seccionActual.value = Seccion.modelos;
+                  mostrarMensaje(context, 'Sube o graba un modelo y vincúlalo a "${r.nombre}".');
+                }
+              },
+              icon: const Icon(Icons.view_in_ar),
+              label: Text(modelo != null ? 'Ver en 3D' : 'Agregar modelo 3D'),
+            ),
+          ),
+        ]),
+      ),
+    );
+
+    final datos = Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+      Text('${r.categoria} · ${r.origen.etiqueta}', style: const TextStyle(fontSize: 13, color: Paleta.tenue)),
+      const SizedBox(height: 4),
+      Text(r.nombre, style: titulo(28)),
+      const SizedBox(height: 14),
+      LayoutBuilder(builder: (context, c) {
+        final cols = c.maxWidth < 380 ? 2 : 4;
+        final w = (c.maxWidth - (cols - 1) * 8) / cols;
+        final items = [
+          ('Tiempo total', formatearMinutos(r.tiempoTotalMin)),
+          ('Horneado', formatearMinutos(r.horneadoMin)),
+          ('Horno', r.temperaturaC == null ? '—' : '${r.temperaturaC} °C'),
+          ('Dificultad', r.dificultad.etiqueta),
+          ('Molde', r.molde.isEmpty ? '—' : r.molde),
+          ('Rinde (1 pastel)', '${r.porciones} porciones'),
+          ('Costo aprox.', r.costoAprox == null ? '—' : formatearDinero(r.costoAprox!)),
+          ('Por porción', r.costoAprox == null ? '—' : formatearDinero(r.costoAprox! / r.porciones)),
+        ];
+        return Wrap(spacing: 8, runSpacing: 8, children: [
+          for (final i in items) SizedBox(width: w, child: Dato(etiqueta: i.$1, valor: i.$2)),
+        ]);
+      }),
+      const SizedBox(height: 12),
+      Wrap(spacing: 6, runSpacing: 6, crossAxisAlignment: WrapCrossAlignment.center, children: [
+        const Text('Alérgenos:', style: TextStyle(fontSize: 13, color: Paleta.tenue)),
+        if (r.alergenos.isEmpty) const Text('ninguno registrado', style: TextStyle(fontSize: 13)),
+        for (final a in r.alergenos) Etiqueta.ambar(a),
+      ]),
+    ]);
+
+    final ingredientes = Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+      Row(children: [
+        Expanded(child: Text('Ingredientes', style: titulo(18))),
+        const Text('Porciones', style: TextStyle(fontSize: 13, color: Paleta.tenue)),
+        const SizedBox(width: 8),
+        Contador(valor: p, min: 1, etiqueta: 'porciones', onCambio: (v) => setState(() => porciones = v)),
+      ]),
+      if (factor != 1)
+        Padding(
+          padding: const EdgeInsets.only(top: 6),
+          child: Text('Cantidades ajustadas ×${(factor * 100).round() / 100}',
+              style: const TextStyle(fontSize: 12.5, color: Paleta.acentoOscuro, fontWeight: FontWeight.w600)),
+        ),
+      const SizedBox(height: 6),
+      for (var i = 0; i < r.ingredientes.length; i++)
+        CheckboxListTile(
+          contentPadding: EdgeInsets.zero,
+          controlAffinity: ListTileControlAffinity.leading,
+          activeColor: Paleta.verde,
+          dense: true,
+          value: tengo.contains(i),
+          onChanged: (_) => setState(() => tengo.contains(i) ? tengo.remove(i) : tengo.add(i)),
+          title: Row(children: [
+            Expanded(child: Text(r.ingredientes[i].nombre, style: const TextStyle(fontSize: 14.5))),
+            Text(formatearCantidad(r.ingredientes[i].cantidad * factor, r.ingredientes[i].unidad),
+                style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 14.5)),
+          ]),
+        ),
+    ]);
+
+    final pasos = Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+      Text('Pasos', style: titulo(18)),
+      const SizedBox(height: 8),
+      if (r.pasos.isEmpty) const Text('Sin pasos registrados.', style: TextStyle(color: Paleta.tenue)),
+      for (var i = 0; i < r.pasos.length; i++)
+        Padding(
+          padding: const EdgeInsets.only(bottom: 12),
+          child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            CircleAvatar(
+              radius: 13,
+              backgroundColor: Paleta.acentoClaro,
+              child: Text('${i + 1}', style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: Paleta.acentoOscuro)),
+            ),
+            const SizedBox(width: 10),
+            Expanded(child: Text(r.pasos[i], style: const TextStyle(fontSize: 14.5, height: 1.45))),
+          ]),
+        ),
+      if (r.notas.isNotEmpty) ...[
+        const SizedBox(height: 8),
+        Aviso(texto: r.notas, icono: Icons.sticky_note_2_outlined),
+      ],
+    ]);
+
+    final enCompras = estado.pastelesPorReceta[r.id];
+
+    return Scaffold(
+      appBar: AppBar(
+        title: Text(dosColumnas ? '' : r.nombre, overflow: TextOverflow.ellipsis),
+        actions: [
+          IconButton(
+            tooltip: r.favorita ? 'Quitar de favoritas' : 'Agregar a favoritas',
+            onPressed: () => estado.alternarFavorita(r.id),
+            icon: Icon(r.favorita ? Icons.favorite : Icons.favorite_border, color: Paleta.acento),
+          ),
+          IconButton(
+            tooltip: 'Editar receta',
+            onPressed: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => RecetaEditorScreen(receta: r))),
+            icon: const Icon(Icons.edit_outlined),
+          ),
+          IconButton(
+            tooltip: 'Eliminar receta',
+            onPressed: () async {
+              if (await confirmar(context, 'Eliminar receta', '¿Eliminar "${r.nombre}"? Esta acción no se puede deshacer.')) {
+                estado.eliminarReceta(r.id);
+                if (context.mounted) Navigator.of(context).pop();
+              }
+            },
+            icon: const Icon(Icons.delete_outline),
+          ),
+        ],
+      ),
+      bottomNavigationBar: SafeArea(
+        child: Container(
+          padding: const EdgeInsets.fromLTRB(16, 10, 16, 10),
+          decoration: const BoxDecoration(color: Paleta.superficie, border: Border(top: BorderSide(color: Paleta.borde))),
+          child: Centrado(
+            ancho: 900,
+            child: Row(children: [
+              Expanded(
+                child: Text(
+                  enCompras == null ? 'No está en tu lista de compras' : 'En compras: $enCompras ${enCompras == 1 ? 'pastel' : 'pasteles'}',
+                  style: const TextStyle(fontSize: 13.5, color: Paleta.tenue),
+                ),
+              ),
+              FilledButton.icon(
+                onPressed: () {
+                  estado.ponerPasteles(r.id, (enCompras ?? 0) + 1);
+                  mostrarMensaje(context, 'Se agregó 1 pastel de "${r.nombre}" a compras.');
+                },
+                icon: const Icon(Icons.add_shopping_cart),
+                label: const Text('Agregar a compras'),
+              ),
+            ]),
+          ),
+        ),
+      ),
+      body: SingleChildScrollView(
+        padding: EdgeInsets.fromLTRB(dosColumnas ? 32 : 0, dosColumnas ? 8 : 0, dosColumnas ? 32 : 0, 32),
+        child: Centrado(
+          ancho: 1200,
+          child: dosColumnas
+              ? Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                  Expanded(
+                    flex: 5,
+                    child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                      cabecera,
+                      const SizedBox(height: 20),
+                      datos,
+                    ]),
+                  ),
+                  const SizedBox(width: 32),
+                  Expanded(
+                    flex: 6,
+                    child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                      Card(child: Padding(padding: const EdgeInsets.all(18), child: ingredientes)),
+                      const SizedBox(height: 16),
+                      Card(child: Padding(padding: const EdgeInsets.all(18), child: pasos)),
+                    ]),
+                  ),
+                ])
+              : Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                  cabecera,
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(20, 18, 20, 0),
+                    child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                      datos,
+                      const SizedBox(height: 20),
+                      ingredientes,
+                      const Divider(height: 32),
+                      pasos,
+                    ]),
+                  ),
+                ]),
+        ),
+      ),
+    );
+  }
+}
+
+/// Texto auxiliar usado en otras pantallas.
+String cantidadTexto(IngredienteReceta i) => formatearCantidad(i.cantidad, i.unidad);

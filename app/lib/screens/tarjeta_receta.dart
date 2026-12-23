@@ -1,0 +1,135 @@
+import 'package:flutter/material.dart';
+
+import '../core/texto.dart';
+import '../models/receta.dart';
+import '../state/estado_app.dart';
+import '../ui/comunes.dart';
+import '../ui/tema.dart';
+import 'receta_detalle_screen.dart';
+
+void abrirReceta(BuildContext context, String id) =>
+    Navigator.of(context).push(MaterialPageRoute(builder: (_) => RecetaDetalleScreen(recetaId: id)));
+
+String resumenReceta(Receta r) =>
+    [formatearMinutos(r.tiempoTotalMin), '${r.porciones} porciones', r.dificultad.etiqueta].join(' · ');
+
+/// Fila de receta para listas en teléfono.
+class FilaReceta extends StatelessWidget {
+  const FilaReceta({super.key, required this.receta, this.extra});
+  final Receta receta;
+  final Widget? extra;
+
+  @override
+  Widget build(BuildContext context) {
+    final estado = EstadoScope.of(context);
+    final con3d = estado.modeloDeReceta(receta) != null;
+    return Card(
+      clipBehavior: Clip.antiAlias,
+      child: InkWell(
+        onTap: () => abrirReceta(context, receta.id),
+        child: Padding(
+          padding: const EdgeInsets.all(10),
+          child: Row(children: [
+            ClipRRect(
+              borderRadius: BorderRadius.circular(12),
+              child: SizedBox(width: 76, height: 76, child: IlustracionPastel(receta: receta)),
+            ),
+            const SizedBox(width: 14),
+            Expanded(
+              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                Text(receta.nombre, style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 15)),
+                const SizedBox(height: 3),
+                Text(resumenReceta(receta), style: const TextStyle(fontSize: 13, color: Paleta.tenue)),
+                const SizedBox(height: 6),
+                Wrap(spacing: 6, runSpacing: 4, children: [
+                  Etiqueta(receta.origen.etiqueta),
+                  if (con3d) const Etiqueta.verde('Modelo 3D'),
+                  if (receta.favorita) const Etiqueta.rosa('Favorita'),
+                ]),
+                if (extra != null) ...[const SizedBox(height: 6), extra!],
+              ]),
+            ),
+          ]),
+        ),
+      ),
+    );
+  }
+}
+
+/// Tarjeta de receta para cuadrículas en tablet y escritorio.
+class TarjetaReceta extends StatelessWidget {
+  const TarjetaReceta({super.key, required this.receta, this.extra});
+  final Receta receta;
+  final Widget? extra;
+
+  @override
+  Widget build(BuildContext context) {
+    final estado = EstadoScope.of(context);
+    final con3d = estado.modeloDeReceta(receta) != null;
+    return Card(
+      clipBehavior: Clip.antiAlias,
+      child: InkWell(
+        onTap: () => abrirReceta(context, receta.id),
+        child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+          SizedBox(
+            height: 140,
+            child: Stack(fit: StackFit.expand, children: [
+              IlustracionPastel(receta: receta, tam: 96),
+              if (con3d) const Positioned(top: 10, right: 10, child: Etiqueta.verde('Modelo 3D')),
+              if (receta.favorita)
+                const Positioned(top: 8, left: 8, child: Icon(Icons.favorite, color: Paleta.acento, size: 22, semanticLabel: 'Favorita')),
+            ]),
+          ),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(14, 12, 14, 14),
+            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Text(receta.nombre, maxLines: 2, overflow: TextOverflow.ellipsis, style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 15)),
+              const SizedBox(height: 4),
+              Text(resumenReceta(receta), style: const TextStyle(fontSize: 13, color: Paleta.tenue)),
+              const SizedBox(height: 4),
+              Text(receta.origen.etiqueta, style: const TextStyle(fontSize: 12, color: Paleta.tenue)),
+              if (extra != null) ...[const SizedBox(height: 6), extra!],
+            ]),
+          ),
+        ]),
+      ),
+    );
+  }
+}
+
+/// Lista o cuadrícula según el ancho disponible.
+class ListaRecetas extends StatelessWidget {
+  const ListaRecetas({super.key, required this.recetas, this.extra, this.padding = const EdgeInsets.all(20)});
+  final List<Receta> recetas;
+  final Widget? Function(Receta)? extra;
+  final EdgeInsets padding;
+
+  @override
+  Widget build(BuildContext context) {
+    return LayoutBuilder(builder: (context, c) {
+      if (c.maxWidth < 560) {
+        return Column(children: [
+          for (final r in recetas) Padding(padding: const EdgeInsets.only(bottom: 12), child: FilaReceta(receta: r, extra: extra?.call(r))),
+        ]);
+      }
+      final columnas = (c.maxWidth / 260).floor().clamp(2, 5);
+      final filas = <Widget>[];
+      for (var i = 0; i < recetas.length; i += columnas) {
+        filas.add(Padding(
+          padding: const EdgeInsets.only(bottom: 16),
+          child: IntrinsicHeight(
+            child: Row(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+              for (var j = 0; j < columnas; j++) ...[
+                if (j > 0) const SizedBox(width: 16),
+                Expanded(
+                  child: i + j < recetas.length ? TarjetaReceta(receta: recetas[i + j], extra: extra?.call(recetas[i + j])) : const SizedBox(),
+                ),
+              ],
+            ]),
+          ),
+        ));
+      }
+      return Column(children: filas);
+    });
+  }
+}

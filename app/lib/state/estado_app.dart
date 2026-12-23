@@ -1,0 +1,251 @@
+import 'dart:convert';
+
+import 'package:flutter/widgets.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+
+import '../data/datos_ejemplo.dart';
+import '../logic/compras.dart';
+import '../logic/importacion.dart';
+import '../models/despensa.dart';
+import '../models/modelo3d.dart';
+import '../models/receta.dart';
+
+/// Estado global de la app y única puerta para modificar datos.
+///
+/// Versión preliminar: guarda todo en el almacenamiento local del navegador o
+/// del teléfono (SharedPreferences). Cuando exista el backend, esta clase
+/// delegará en repositorios que hablen con Supabase y la API (ver docs/05-arquitectura.md).
+class EstadoApp extends ChangeNotifier {
+  static const _clave = 'recetario.v1';
+
+  List<Receta> recetas = [];
+  List<ItemDespensa> despensa = [];
+  List<Modelo3D> modelos = [];
+
+  /// Lista de compras activa: id de receta → número de pasteles.
+  Map<String, int> pastelesPorReceta = {};
+
+  /// Claves de líneas de compra ya marcadas.
+  Set<String> comprados = {};
+
+  bool cargado = false;
+
+  Future<void> cargar() async {
+    final prefs = await SharedPreferences.getInstance();
+    final raw = prefs.getString(_clave);
+    if (raw == null) {
+      _cargarEjemplo();
+    } else {
+      try {
+        final j = jsonDecode(raw) as Map<String, dynamic>;
+        recetas = (j['recetas'] as List).map((e) => Receta.fromJson(e as Map<String, dynamic>)).toList();
+        despensa = (j['despensa'] as List).map((e) => ItemDespensa.fromJson(e as Map<String, dynamic>)).toList();
+        modelos = (j['modelos'] as List).map((e) => Modelo3D.fromJson(e as Map<String, dynamic>)).toList();
+        pastelesPorReceta = (j['compras'] as Map<String, dynamic>? ?? {}).map((k, v) => MapEntry(k, v as int));
+        comprados = ((j['comprados'] as List?) ?? []).cast<String>().toSet();
+      } catch (_) {
+        _cargarEjemplo();
+      }
+    }
+    cargado = true;
+    notifyListeners();
+  }
+
+  void _cargarEjemplo() {
+    recetas = recetasEjemplo();
+    despensa = despensaEjemplo();
+    modelos = modelosEjemplo();
+    pastelesPorReceta = {'r-tres-leches': 3, 'r-red-velvet': 1};
+    comprados = {};
+  }
+
+  Future<void> _guardar() async {
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setString(
+      _clave,
+      jsonEncode({
+        'recetas': recetas.map((r) => r.toJson()).toList(),
+        'despensa': despensa.map((d) => d.toJson()).toList(),
+        // Los modelos temporales (archivos subidos sin backend) no se guardan.
+        'modelos': modelos.where((m) => !m.temporal).map((m) => m.toJson()).toList(),
+        'compras': pastelesPorReceta,
+        'comprados': comprados.toList(),
+      }),
+    );
+  }
+
+  void _cambio() {
+    notifyListeners();
+    _guardar();
+  }
+
+  Future<void> restablecerEjemplo() async {
+    _cargarEjemplo();
+    _cambio();
+  }
+
+  // ---------- Recetas ----------
+  Receta? receta(String id) => recetas.where((r) => r.id == id).firstOrNull;
+
+  void guardarReceta(Receta r) {
+    r.camposPorRevisar = {};
+    for (final i in r.ingredientes) {
+      i.confianza = 1; // al confirmar, el usuario validó los datos
+    }
+    final idx = recetas.indexWhere((x) => x.id == r.id);
+    if (idx >= 0) {
+      recetas[idx] = r;
+    } else {
+      recetas.insert(0, r);
+    }
+    _cambio();
+  }
+
+  void eliminarReceta(String id) {
+    recetas.removeWhere((r) => r.id == id);
+    pastelesPorReceta.remove(id);
+    for (final m in modelos.where((m) => m.recetaId == id)) {
+      m.recetaId = null;
+    }
+    _cambio();
+  }
+
+  void alternarFavorita(String id) {
+    final r = receta(id);
+    if (r == null) return;
+    r.favorita = !r.favorita;
+    _cambio();
+  }
+
+  /// Importa las filas que se pueden importar (RN-IMP-05). Devuelve cuántas.
+  int importarFilas(List<FilaImportada> filas) {
+    var n = 0;
+    for (final f in filas.where((f) => f.seImporta)) {
+      final r = f.receta;
+      if (f.duplicadaDeId != null && f.accion == AccionDuplicada.actualizar) {
+        final viejo = receta(f.duplicadaDeId!);
+        final copia = r.copia(id: f.duplicadaDeId);
+        copia.favorita = viejo?.favorita ?? false;
+        copia.modelo3dId = viejo?.modelo3dId;
+        guardarSinAviso(copia);
+      } else {
+        guardarSinAviso(r);
+      }
+      n++;
+    }
+    _cambio();
+    return n;
+  }
+
+  void guardarSinAviso(Receta r) {
+    r.camposPorRevisar = {};
+    final idx = recetas.indexWhere((x) => x.id == r.id);
+    if (idx >= 0) {
+      recetas[idx] = r;
+    } else {
+      recetas.insert(0, r);
+    }
+  }
+
+  // ---------- Compras ----------
+  List<LineaCompra> get lineasCompra =>
+      calcularCompras(recetas: recetas, pastelesPorReceta: pastelesPorReceta, despensa: despensa);
+
+  int get totalPasteles => pastelesPorReceta.values.fold(0, (a, b) => a + b);
+
+  void ponerPasteles(String recetaId, int n) {
+    if (n <= 0) {
+      pastelesPorReceta.remove(recetaId);
+    } else {
+      pastelesPorReceta[recetaId] = n.clamp(1, 99);
+    }
+    _cambio();
+  }
+
+  void alternarComprado(String clave) {
+    comprados.contains(clave) ? comprados.remove(clave) : comprados.add(clave);
+    _cambio();
+  }
+
+  void vaciarCompras() {
+    pastelesPorReceta.clear();
+    comprados.clear();
+    _cambio();
+  }
+
+  /// Pasa a la despensa lo comprado (marcado) y reinicia los checks (RN-COM-06).
+  int guardarCompradosEnDespensa() {
+    var n = 0;
+    for (final l in lineasCompra.where((l) => comprados.contains(l.clave) && l.comprar > 0)) {
+      final existente = despensa.where((d) => claveLinea(d.nombre, d.tipo) == l.clave).firstOrNull;
+      if (existente != null) {
+        existente.cantidadBase += l.comprar;
+      } else {
+        despensa.add(ItemDespensa(nombre: l.nombre, tipo: l.tipo, cantidadBase: l.comprar));
+      }
+      n++;
+    }
+    comprados.clear();
+    _cambio();
+    return n;
+  }
+
+  // ---------- Despensa ----------
+  void guardarItemDespensa(ItemDespensa item, {ItemDespensa? reemplaza}) {
+    if (reemplaza != null) despensa.remove(reemplaza);
+    despensa.add(item);
+    despensa.sort((a, b) => a.nombre.compareTo(b.nombre));
+    _cambio();
+  }
+
+  void eliminarItemDespensa(ItemDespensa item) {
+    despensa.remove(item);
+    _cambio();
+  }
+
+  // ---------- Modelos 3D ----------
+  Modelo3D? modelo(String? id) => id == null ? null : modelos.where((m) => m.id == id).firstOrNull;
+
+  Modelo3D? modeloDeReceta(Receta r) => modelo(r.modelo3dId);
+
+  Set<String> get recetasConModelo =>
+      recetas.where((r) => modeloDeReceta(r) != null).map((r) => r.id).toSet();
+
+  void agregarModelo(Modelo3D m) {
+    modelos.insert(0, m);
+    if (m.recetaId != null) _vincular(m.id, m.recetaId);
+    _cambio();
+  }
+
+  void vincularModelo(String modeloId, String? recetaId) {
+    _vincular(modeloId, recetaId);
+    _cambio();
+  }
+
+  void _vincular(String modeloId, String? recetaId) {
+    final m = modelo(modeloId);
+    if (m == null) return;
+    // Una receta tiene como máximo un modelo principal (RN-3D-05).
+    for (final r in recetas.where((r) => r.modelo3dId == modeloId)) {
+      r.modelo3dId = null;
+    }
+    m.recetaId = recetaId;
+    if (recetaId != null) receta(recetaId)?.modelo3dId = modeloId;
+  }
+
+  void eliminarModelo(String id) {
+    modelos.removeWhere((m) => m.id == id);
+    for (final r in recetas.where((r) => r.modelo3dId == id)) {
+      r.modelo3dId = null;
+    }
+    _cambio();
+  }
+}
+
+/// Da acceso al estado desde cualquier pantalla: `EstadoScope.of(context)`.
+class EstadoScope extends InheritedNotifier<EstadoApp> {
+  const EstadoScope({super.key, required EstadoApp estado, required super.child}) : super(notifier: estado);
+
+  static EstadoApp of(BuildContext context) =>
+      context.dependOnInheritedWidgetOfExactType<EstadoScope>()!.notifier!;
+}
