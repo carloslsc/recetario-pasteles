@@ -3,31 +3,30 @@
 ## Piezas
 
 ```
-┌──────────────┐   HTTPS    ┌──────────────────┐        ┌─────────────────────┐
-│ Flutter app  │──────────▶│ API principal    │──SQL──▶│ Supabase            │
-│ web/móvil    │           │ Node.js          │        │ Postgres + Auth +   │
-│ GitHub Pages │◀──────────│ Cloud Run/Render │        │ Storage             │
-└──────────────┘           └────────┬─────────┘        └──────────▲──────────┘
-       │ subida directa (URL firmada)│ cola de trabajos            │
-       └─────────────────────────────┼─────────────────────────────┘
-                                     ▼
-                           ┌──────────────────┐
-                           │ API / worker 3D  │  Python + GPU (Modal u Oracle)
-                           │ video → GLB/USDZ │
-                           └──────────────────┘
+┌──────────────┐  HTTPS + RLS  ┌───────────────────────────┐
+│ Flutter app  │──────────────▶│ Supabase                  │
+│ GitHub Pages │◀──────────────│ API REST + Postgres + Auth│
+└──────────────┘               │ (futuro) Edge Functions:  │──▶ Claude (escaneo)
+                               │ (futuro) Storage          │
+                               └─────────────▲─────────────┘
+                                             │ (futuro)
+                               ┌─────────────┴─────────────┐
+                               │ Worker 3D: Python + GPU   │
+                               └───────────────────────────┘
 ```
 
-**Hoy solo existe la app Flutter**: todo lo demás está simulado o se guarda en el navegador.
+No hay API propia en Node.js: la app usa la API REST que genera Supabase, mediante `supabase_flutter`.
 
-## Frontend (`app/`)
+## Carpetas
 
-| Carpeta | Contenido |
+| Carpeta | Qué contiene |
 |---|---|
-| `lib/core/` | Utilidades puras: unidades (`unidades.dart`), texto, sinónimos, formatos |
-| `lib/models/` | Entidades con `toJson/fromJson` |
+| `supabase/migrations/` | Tablas, validaciones y permisos. Se aplican a mano en SQL Editor. Un cambio = un archivo nuevo |
+| `supabase/semilla_receta.sql` | Una receta de ejemplo |
+| `lib/core/config.dart` | URL y clave pública de Supabase |
 | `lib/logic/` | Reglas de negocio **puras** (sin Flutter): compras, búsqueda, validación, importación, lectura de ingredientes. Probadas en `test/` |
 | `lib/services/` | Acceso a lo externo, detrás de interfaces. Aquí se conectará la API |
-| `lib/state/` | `EstadoApp` (ChangeNotifier) + `EstadoScope` (InheritedNotifier). Persistencia local |
+| `lib/state/` | `EstadoApp` (ChangeNotifier) + `EstadoScope` (InheritedNotifier). Guarda en la nube, o en local en pruebas |
 | `lib/ui/` | Tema, paleta, componentes comunes |
 | `lib/screens/` | Pantallas. `shell.dart` decide la navegación según el ancho |
 | `assets/models/` | `pastel_demo.glb` (generado con `tools/generar_pastel_glb.mjs`) |
@@ -41,29 +40,15 @@
 4. Compatibilidad: Flutter **3.16.2** / Dart 3.2 (usar `MaterialStateProperty`, `withOpacity`;
    `google_fonts` fijado en 6.1.0).
 
-### Servicios a reemplazar cuando exista el backend
+### Servicios
 
-| Hoy | Mañana |
+| Servicio | Estado |
 |---|---|
-| `ServicioEscaneoSimulado` | `ServicioEscaneoApi` → `POST /escaneos` |
-| `EstadoApp` con `SharedPreferences` | Repositorio que lee/escribe en la API (con caché local) |
-| `crearUrlLocal` (blob) para modelos | `POST /modelos` → URL firmada de subida → Storage |
-| Video → modelo «pendiente» | `POST /modelos/video` → trabajo en el worker 3D |
-| Importación 100 % local | Igual, pero `POST /recetas/lote` para guardar |
-
-## API principal (futuro, Node.js)
-
-| Método | Ruta | Qué hace |
-|---|---|---|
-| POST | `/escaneos` | Recibe texto OCR + imágenes; llama a Claude; devuelve receta con confianza por campo |
-| GET/POST/PATCH/DELETE | `/recetas`, `/recetas/:id` | CRUD |
-| POST | `/recetas/lote` | Importación |
-| GET/PUT | `/despensa` | Despensa |
-| GET/PUT | `/compras` | Lista activa |
-| POST | `/modelos` | Devuelve URL firmada para subir un archivo 3D |
-| POST | `/modelos/:id/procesar` | Encola conversión u optimización |
-| POST | `/modelos/video` | Crea trabajo de reconstrucción |
-| GET | `/modelos/:id` | Estado y URLs firmadas de lectura |
+| `RepositorioNube` → `RepositorioSupabase` | ✅ recetas, despensa y compras |
+| `ServicioSesion` → `ServicioSesionSupabase` | ✅ correo y contraseña |
+| `ServicioEscaneoSimulado` | 🔜 Edge Function que llama a Claude (la clave solo vive ahí) |
+| `crearUrlLocal` (blob) para modelos | 🔜 Supabase Storage |
+| Video → modelo «pendiente» | 🔜 trabajo en el worker 3D |
 
 ## Worker 3D (futuro, Python)
 
@@ -74,4 +59,5 @@
 ## Despliegue
 
 - **Frontend**: `.github/workflows/web.yml` → pruebas → `flutter build web --base-href /<repo>/` → GitHub Pages.
-- API y worker: fuera de GitHub Pages (ver [07-roadmap.md](07-roadmap.md)).
+- **Base de datos**: pegar la migración en Supabase → SQL Editor, **antes** de publicar la app que la usa.
+- Worker 3D: fuera de GitHub Pages (ver [07-roadmap.md](07-roadmap.md)).

@@ -74,7 +74,7 @@ String formatearBase(double cantidad, TipoUnidad tipo) {
 
 /// Formatea una cantidad con su unidad original: (0.5, taza) → "½ taza".
 String formatearCantidad(double cantidad, Unidad unidad) {
-  final fracciones = {0.25: '¼', 0.5: '½', 0.75: '¾'};
+  final fracciones = {0.13: '⅛', 0.25: '¼', 0.33: '⅓', 0.5: '½', 0.67: '⅔', 0.75: '¾'};
   final entero = cantidad.floor();
   final resto = double.parse((cantidad - entero).toStringAsFixed(2));
   String texto;

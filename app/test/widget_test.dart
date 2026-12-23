@@ -22,6 +22,12 @@ void main() {
       expect(leerCantidad('0,25'), 0.25);
       expect(leerCantidad('abc'), isNull);
     });
+    test('muestra fracciones de cocina', () {
+      expect(formatearCantidad(1 / 3, Unidad.taza), '⅓ taza');
+      expect(formatearCantidad(1 + 2 / 3, Unidad.taza), '1 ⅔ taza');
+      expect(formatearCantidad(1 / 8, Unidad.cdta), '⅛ cdta');
+      expect(formatearCantidad(0.75, Unidad.taza), '¾ taza');
+    });
     test('formatea base', () {
       expect(formatearBase(1250, TipoUnidad.masa), '1.3 kg');
       expect(formatearBase(360, TipoUnidad.volumen), '360 ml');

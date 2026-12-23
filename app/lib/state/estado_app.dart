@@ -9,14 +9,19 @@ import '../logic/importacion.dart';
 import '../models/despensa.dart';
 import '../models/modelo3d.dart';
 import '../models/receta.dart';
+import '../services/repositorio_nube.dart';
 
 /// Estado global de la app y única puerta para modificar datos.
 ///
-/// Versión preliminar: guarda todo en el almacenamiento local del navegador o
-/// del teléfono (SharedPreferences). Cuando exista el backend, esta clase
-/// delegará en repositorios que hablen con Supabase y la API (ver docs/05-arquitectura.md).
+/// Con [nube] (la app publicada) carga y guarda en Supabase solo lo que cambió (RN-NUB-01).
+/// Sin [nube] (pruebas) usa el almacenamiento local y los datos de ejemplo.
 class EstadoApp extends ChangeNotifier {
+  EstadoApp({this.nube, this.alCerrarSesion});
+
   static const _clave = 'recetario.v1';
+
+  final RepositorioNube? nube;
+  final Future<void> Function()? alCerrarSesion;
 
   List<Receta> recetas = [];
   List<ItemDespensa> despensa = [];
@@ -30,7 +35,95 @@ class EstadoApp extends ChangeNotifier {
 
   bool cargado = false;
 
+  /// No se pudieron leer los datos de la nube.
+  String? errorCarga;
+
+  /// Hay cambios que no llegaron a la nube (RN-NUB-02).
+  String? errorGuardado;
+
+  bool _guardando = false, _otraVez = false, _cerrado = false;
+
+  bool get hayCambiosSinGuardar => _guardando || errorGuardado != null;
+
+  /// Última versión que la nube confirmó, por tabla: id → fila en JSON.
+  final Map<String, Map<String, String>> _confirmado = {};
+
+  @override
+  void dispose() {
+    _cerrado = true;
+    super.dispose();
+  }
+
+  void _avisar() {
+    if (!_cerrado) notifyListeners();
+  }
+
+  Future<void> _cargarNube() async {
+    errorCarga = null;
+    _avisar();
+    try {
+      final d = await nube!.cargar();
+      recetas = [...d.recetas];
+      despensa = [...d.despensa];
+      pastelesPorReceta = {...d.pasteles};
+      comprados = {...d.comprados};
+      _confirmado.addAll(_filasActuales());
+      cargado = true;
+    } catch (e) {
+      debugPrint('Error al cargar: $e');
+      errorCarga = 'No se pudieron cargar tus recetas. Revisa tu conexión e inténtalo de nuevo.';
+    }
+    _avisar();
+  }
+
+  Map<String, Map<String, String>> _filasActuales() => {
+        'recetas': {for (final r in recetas) r.id: jsonEncode(recetaAFila(r))},
+        'despensa': {for (final d in despensa) d.id: jsonEncode(despensaAFila(d))},
+        'compras': {'lista': jsonEncode({'pasteles': pastelesPorReceta, 'comprados': comprados.toList()})},
+      };
+
+  /// Envía a la nube solo lo que cambió (RN-NUB-01), un envío a la vez y en orden.
+  Future<void> _guardarNube() async {
+    if (_guardando) {
+      _otraVez = true;
+      return;
+    }
+    _guardando = true;
+    String? error;
+    do {
+      _otraVez = false;
+      error = null;
+      for (final MapEntry(key: tabla, value: filas) in _filasActuales().entries) {
+        final previas = _confirmado.putIfAbsent(tabla, () => {});
+        final cambiadas = {
+          for (final f in filas.entries)
+            if (previas[f.key] != f.value) f.key: f.value
+        };
+        final borradas = previas.keys.where((id) => !filas.containsKey(id)).toList();
+        try {
+          if (cambiadas.isNotEmpty) {
+            await nube!.guardar(tabla, [for (final f in cambiadas.values) jsonDecode(f) as Fila]);
+            previas.addAll(cambiadas);
+          }
+          if (borradas.isNotEmpty) {
+            await nube!.borrar(tabla, borradas);
+            borradas.forEach(previas.remove);
+          }
+        } catch (e) {
+          debugPrint('Error al guardar $tabla: $e');
+          error = 'Hay cambios sin guardar en la nube. No cierres la app y reintenta.';
+        }
+      }
+    } while (_otraVez);
+    _guardando = false;
+    errorGuardado = error;
+    _avisar();
+  }
+
+  Future<void> reintentarGuardado() => _guardarNube();
+
   Future<void> cargar() async {
+    if (nube != null) return _cargarNube();
     final prefs = await SharedPreferences.getInstance();
     final raw = prefs.getString(_clave);
     if (raw == null) {
@@ -60,6 +153,7 @@ class EstadoApp extends ChangeNotifier {
   }
 
   Future<void> _guardar() async {
+    if (nube != null) return _guardarNube();
     final prefs = await SharedPreferences.getInstance();
     await prefs.setString(
       _clave,
@@ -79,7 +173,9 @@ class EstadoApp extends ChangeNotifier {
     _guardar();
   }
 
+  /// Solo sin nube: con nube borraría las recetas del usuario.
   Future<void> restablecerEjemplo() async {
+    if (nube != null) return;
     _cargarEjemplo();
     _cambio();
   }

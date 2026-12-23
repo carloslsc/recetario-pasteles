@@ -16,7 +16,7 @@ Estado: ✅ implementada en la versión preliminar · 🔜 pendiente (requiere b
 | RN-UNI-03 | Equivalencias fijas: 1 kg = 1000 g · 1 l = 1000 ml · 1 taza = 240 ml · 1 cda = 15 ml · 1 cdta = 5 ml. | ✅ | `Unidad.factorBase` |
 | RN-UNI-04 | Para sumar o comparar, todo se convierte a la unidad base de su tipo: g, ml o pza. | ✅ | `Unidad.aBase` |
 | RN-UNI-05 | **Nunca** se suman cantidades de tipos distintos (no se convierte masa a volumen). Si el mismo ingrediente aparece en g y en ml, son dos líneas distintas. | ✅ | `logic/compras.dart` |
-| RN-UNI-06 | Se aceptan fracciones al capturar: `1/2`, `½`, `1 ½`, `0,5`. | ✅ | `leerCantidad` |
+| RN-UNI-06 | Se aceptan fracciones al capturar: `1/2`, `½`, `1 ½`, `0,5`. Al mostrar volumen o piezas se usan ⅛ ¼ ⅓ ½ ⅔ ¾. | ✅ | `leerCantidad`, `formatearCantidad` |
 | RN-UNI-07 | Al mostrar: ≥ 1000 g se muestra en kg y ≥ 1000 ml en l, con 1 decimal; las piezas se redondean hacia arriba. | ✅ | `formatearBase` |
 | RN-UNI-08 | Sinónimos de unidades al leer texto: «gr», «gramos», «tz», «cucharada», «lata»→pza, etc. | ✅ | `Unidad.desdeTexto` |
 
@@ -115,6 +115,21 @@ Estado: ✅ implementada en la versión preliminar · 🔜 pendiente (requiere b
 | RN-3D-07 | El interior (capas) no sale del video exterior: el corte se dibuja con las capas de la receta o con un video de una rebanada. | 📝 | — |
 | RN-3D-08 | El video original se borra después de procesar (o se conserva 30 días en almacenamiento barato). | 📝 | API 3D |
 | RN-3D-09 | Versión preliminar: los archivos subidos viven solo en la sesión del navegador (no se guardan al recargar). | ✅ | `Modelo3D.temporal` |
+
+## RN-SEG · Cuentas y seguridad
+
+| ID | Regla | Estado | Dónde |
+|---|---|---|---|
+| RN-SEG-01 | Cada usuario solo ve y modifica sus datos. Sin sesión no hay acceso. Lo garantiza la base de datos (Row Level Security), no la app. | ✅ | `supabase/migrations/`, `RaizApp` |
+| RN-SEG-02 | Las cuentas las crea el administrador en Supabase; la app no ofrece registro. | ✅ | `sesion_screen.dart` |
+
+## RN-NUB · Guardado en la nube
+
+| ID | Regla | Estado | Dónde |
+|---|---|---|---|
+| RN-NUB-01 | Cada cambio se envía al momento y solo se envía lo que cambió. Si se edita lo mismo en dos equipos, gana el último guardado. | ✅ | `EstadoApp._guardarNube` |
+| RN-NUB-02 | Si un cambio no se pudo guardar se avisa en cualquier pantalla, con «Reintentar». Cerrar sesión con cambios pendientes pide confirmación. | ✅ | `RecetarioApp`, `inicio_screen.dart` |
+| RN-NUB-03 | Las reglas que bloquean (RN-REC-01, 03, 04, 06, 09) también se validan en la base de datos. | ✅ | `supabase/migrations/` |
 
 ## RN-UI · Interfaz
 

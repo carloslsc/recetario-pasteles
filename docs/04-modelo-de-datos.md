@@ -1,10 +1,6 @@
 # 04 · Modelo de datos
 
-## Hoy (frontend, `app/lib/models/`)
-
-Todo se guarda como un JSON en el navegador (`SharedPreferences`, clave `recetario.v1`):
-`{ recetas, despensa, modelos, compras: { pasteles: {recetaId: n}, comprados: [clave] } }`.
-Los modelos con `temporal = true` no se guardan.
+## En la app (`app/lib/models/`)
 
 ### Receta (`receta.dart`)
 
@@ -44,6 +40,7 @@ Los modelos con `temporal = true` no se guardan.
 
 | Campo | Tipo | Notas |
 |---|---|---|
+| id | String | `d-<timestamp>-<n>` |
 | nombre | String | |
 | tipo | TipoUnidad | masa · volumen · piezas |
 | cantidadBase | double | en g, ml o pza |
@@ -70,18 +67,19 @@ Los modelos con `temporal = true` no se guardan.
 - `LineaCompra`: clave, nombre, tipo, necesitas, tienes, precio → comprar, alcanza, costo.
 - `FilaImportada`: número, receta, problemas, duplicadaDeId, acción → estado.
 
-## Futuro (Supabase / Postgres)
+## En Supabase (Postgres)
+
+Definición: `supabase/migrations/`. Conversión fila ↔ modelo: `app/lib/services/repositorio_nube.dart`.
+
+| Tabla | Clave | Contenido |
+|---|---|---|
+| `recetas` | (usuario_id, id) | Campos de Receta en snake_case. `ingredientes` es jsonb dentro de la receta, para guardarla completa en una sola operación. `modelo3dId` aún no se guarda |
+| `despensa` | (usuario_id, id) | Campos de ItemDespensa |
+| `compras` | usuario_id | Una lista activa: `pasteles` {recetaId: n} y `comprados` [clave] |
+
+## Futuro
 
 ```sql
-usuarios          (id uuid pk, nombre, creado_en)
-recetas           (id uuid pk, usuario_id fk, nombre, categoria, porciones, tiempo_total_min,
-                   horneado_min, temperatura_c, dificultad, molde, costo_aprox, alergenos text[],
-                   pasos jsonb, notas, origen, favorita, modelo_principal_id fk, creada_en, actualizada_en)
-ingredientes      (id uuid pk, receta_id fk, orden, nombre, clave, cantidad, unidad, texto_original, confianza)
-despensa          (id uuid pk, usuario_id fk, nombre, clave, tipo, cantidad_base, precio_por_unidad_base)
-listas_compra     (id uuid pk, usuario_id fk, creada_en)
-lista_recetas     (lista_id fk, receta_id fk, pasteles int)
-lista_comprados   (lista_id fk, clave text)
 escaneos          (id uuid pk, usuario_id fk, receta_id fk null, imagenes text[], resultado jsonb, estado, creado_en)
 importaciones     (id uuid pk, usuario_id fk, archivo, mapeo jsonb, filas int, importadas int, creada_en)
 modelos_3d        (id uuid pk, usuario_id fk, receta_id fk null, origen, formato, estado,

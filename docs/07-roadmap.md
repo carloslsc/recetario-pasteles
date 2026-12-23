@@ -4,9 +4,9 @@
 |---|---|---|
 | 0 | Repositorio, documentación, CI | ✅ |
 | 1 | **Frontend preliminar** en GitHub Pages con datos locales y servicios simulados | ✅ v0.1 |
-| 2 | Supabase: tablas, Auth, Storage, RLS (ver [04](04-modelo-de-datos.md)) | ⏳ siguiente |
-| 3 | API principal Node.js (Cloud Run o Render): CRUD, compras, despensa; la app deja `SharedPreferences` | ⏳ |
-| 4 | Escaneo real: OCR en el dispositivo + `POST /escaneos` con Claude | ⏳ |
+| 2 | Supabase: tablas, inicio de sesión, RLS; recetas, despensa y compras en la nube | ✅ v0.2 |
+| 3 | Supabase Storage: fotos de recetas | ⏳ |
+| 4 | Escaneo real: OCR en el dispositivo + Edge Function con Claude | ⏳ siguiente |
 | 5 | Subir modelo 3D propio a Storage + conversión de formatos | ⏳ |
 | 6 | Worker 3D: video → GLB/USDZ (Modal u Oracle Always Free) | ⏳ |
 | 7 | Google Sheets, foto de hoja, compartir lista, apps en tiendas | ⏳ |

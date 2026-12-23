@@ -142,7 +142,7 @@ class ModelosScreen extends StatelessWidget {
             tipo: 'ambar',
             icono: Icons.science_outlined,
             texto: 'Versión preliminar: los archivos que subas solo se ven en esta sesión del navegador; '
-                'se guardarán en la nube cuando conectemos el backend.',
+                'todavía no se guardan en la nube.',
           ),
           const SizedBox(height: 20),
           Text('Mis modelos (${estado.modelos.length})', style: titulo(18)),

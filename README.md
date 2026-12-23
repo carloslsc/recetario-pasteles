@@ -1,7 +1,7 @@
 # Recetario de pasteles
 
 App Flutter responsiva (web, teléfono, tablet) para escanear, organizar, buscar y comprar para tus recetas
-de pasteles, con modelos 3D. Versión preliminar **v0.1**: solo frontend, datos en el navegador.
+de pasteles, con modelos 3D. Versión **v0.2**: recetas, despensa y compras se guardan en Supabase, por usuario.
 
 ## Probar en tu equipo
 
@@ -13,6 +13,14 @@ flutter pub get
 flutter test
 flutter run -d chrome
 ```
+
+## Base de datos (Supabase, una sola vez)
+
+1. **Authentication → Users → Add user**: crea tu usuario.
+2. **SQL Editor**: ejecuta `supabase/migrations/20261223000000_inicial.sql`.
+3. Opcional: ejecuta `supabase/semilla_receta.sql` para agregar una receta de ejemplo.
+
+La conexión está en `app/lib/core/config.dart` (solo la clave pública).
 
 ## Publicar en GitHub Pages
 
@@ -28,6 +36,16 @@ flutter run -d chrome
   visor 3D, subir GLB/glTF.
 - 🧪 Simulado: la lectura del escaneo (la cámara y la pantalla de revisión sí funcionan), el modelo 3D desde
   video, y los modelos subidos se pierden al recargar.
+
+## Probar la conexión con Supabase
+
+`tools/probar_api.mjs` prueba inicio de sesión, recetas, despensa, compras, validaciones y permisos con tu
+usuario. Usa registros temporales y los borra. En PowerShell:
+
+```powershell
+$env:RECETARIO_CORREO = "tu correo"; $env:RECETARIO_CONTRASENA = "tu contraseña"
+node tools/probar_api.mjs
+```
 
 ## Documentación
 

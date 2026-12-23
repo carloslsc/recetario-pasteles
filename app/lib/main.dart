@@ -1,15 +1,83 @@
-import 'package:flutter/material.dart';
+import 'dart:async';
 
+import 'package:flutter/material.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
+
+import 'core/config.dart';
+import 'screens/sesion_screen.dart';
 import 'screens/shell.dart';
+import 'services/repositorio_nube.dart';
+import 'services/servicio_sesion.dart';
 import 'state/estado_app.dart';
+import 'ui/comunes.dart';
 import 'ui/tema.dart';
 
-/// Recetario de pasteles — versión preliminar (solo frontend).
+/// Recetario de pasteles. Los datos se guardan en Supabase, por usuario.
 /// Documentación de procesos y reglas: docs/ en la raíz del repositorio.
-void main() {
+Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
-  final estado = EstadoApp()..cargar();
-  runApp(RecetarioApp(estado: estado));
+  await Supabase.initialize(url: supabaseUrl, anonKey: supabaseClavePublica);
+  final cliente = Supabase.instance.client;
+  runApp(RaizApp(
+    sesion: ServicioSesionSupabase(cliente.auth),
+    crearRepositorio: () => RepositorioSupabase(cliente),
+  ));
+}
+
+/// Muestra el inicio de sesión o la app, según haya sesión (RN-SEG-01).
+class RaizApp extends StatefulWidget {
+  const RaizApp({super.key, required this.sesion, required this.crearRepositorio});
+  final ServicioSesion sesion;
+  final RepositorioNube Function() crearRepositorio;
+
+  @override
+  State<RaizApp> createState() => _RaizAppState();
+}
+
+class _RaizAppState extends State<RaizApp> {
+  late final StreamSubscription<void> _escucha;
+  String? _usuario;
+  EstadoApp? _estado;
+
+  @override
+  void initState() {
+    super.initState();
+    _aplicarSesion();
+    // Un error aquí es una renovación de sesión fallida (p. ej. sin internet): se reintenta sola.
+    _escucha = widget.sesion.cambios.listen((_) => setState(_aplicarSesion), onError: (_) {});
+  }
+
+  /// Cada usuario tiene su propio estado: nunca se mezclan datos de dos cuentas.
+  void _aplicarSesion() {
+    final u = widget.sesion.usuarioId;
+    if (u == _usuario) return;
+    final anterior = _estado;
+    if (anterior != null) WidgetsBinding.instance.addPostFrameCallback((_) => anterior.dispose());
+    _usuario = u;
+    seccionActual.value = Seccion.recetas;
+    _estado = u == null ? null : (EstadoApp(nube: widget.crearRepositorio(), alCerrarSesion: widget.sesion.salir)..cargar());
+  }
+
+  @override
+  void dispose() {
+    _escucha.cancel();
+    _estado?.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final estado = _estado;
+    return estado == null
+        ? MaterialApp(
+            key: const ValueKey('sesion'),
+            title: 'Recetario de pasteles',
+            debugShowCheckedModeBanner: false,
+            theme: construirTema(),
+            home: SesionScreen(sesion: widget.sesion),
+          )
+        : RecetarioApp(key: ValueKey(_usuario), estado: estado);
+  }
 }
 
 class RecetarioApp extends StatelessWidget {
@@ -24,11 +92,46 @@ class RecetarioApp extends StatelessWidget {
         title: 'Recetario de pasteles',
         debugShowCheckedModeBanner: false,
         theme: construirTema(),
+        // Visible en cualquier pantalla: hay cambios que no llegaron a la nube (RN-NUB-02).
+        builder: (context, hijo) => ListenableBuilder(
+          listenable: estado,
+          builder: (context, _) => Column(children: [
+            if (estado.errorGuardado != null)
+              Material(
+                color: Paleta.acentoClaro,
+                child: SafeArea(
+                  bottom: false,
+                  child: Aviso(
+                    texto: estado.errorGuardado!,
+                    tipo: 'error',
+                    icono: Icons.cloud_off_outlined,
+                    accion: TextButton(onPressed: estado.reintentarGuardado, child: const Text('Reintentar')),
+                  ),
+                ),
+              ),
+            Expanded(key: const ValueKey('contenido'), child: hijo!),
+          ]),
+        ),
         home: ListenableBuilder(
           listenable: estado,
           builder: (context, _) => estado.cargado
               ? const Shell()
-              : const Scaffold(body: Center(child: CircularProgressIndicator(color: Paleta.acento))),
+              : Scaffold(
+                  body: Center(
+                    child: estado.errorCarga == null
+                        ? const CircularProgressIndicator(color: Paleta.acento)
+                        : Padding(
+                            padding: const EdgeInsets.all(24),
+                            child: Column(mainAxisSize: MainAxisSize.min, children: [
+                              Text(estado.errorCarga!, textAlign: TextAlign.center),
+                              const SizedBox(height: 16),
+                              FilledButton(onPressed: estado.cargar, child: const Text('Reintentar')),
+                              if (estado.alCerrarSesion != null)
+                                TextButton(onPressed: estado.alCerrarSesion, child: const Text('Cerrar sesión')),
+                            ]),
+                          ),
+                  ),
+                ),
         ),
       ),
     );

@@ -101,8 +101,15 @@ Elegir archivo → Relacionar columnas → Comprobar y editar → Importar
 2. `Visor3DScreen` con `model-viewer`: girar, acercar, rotación automática y realidad aumentada en
    equipos compatibles. Muestra diámetro, altura y tamaño del archivo. ✅
 
-## P-DATOS · Datos de ejemplo
+## P-SES · Iniciar y cerrar sesión
 
-- La primera vez se cargan 6 recetas, 13 artículos de despensa y 1 modelo demo.
-- Todo se guarda en el navegador (`SharedPreferences` → `localStorage`, clave `recetario.v1`).
-- Menú ⋮ de Inicio → «Restablecer datos de ejemplo» (con confirmación).
+1. Al abrir la app sin sesión se pide correo y contraseña (RN-SEG-01, RN-SEG-02). ✅
+2. Al entrar se cargan los datos del usuario desde Supabase. Si falla, se ofrece reintentar. ✅
+3. La sesión se recuerda en el equipo. Menú ⋮ de Inicio → «Cerrar sesión» (RN-NUB-02). ✅
+
+## P-DATOS · Datos
+
+- Recetas, despensa y compras se guardan en Supabase, por usuario (RN-NUB). Una cuenta nueva empieza vacía.
+- `supabase/semilla_receta.sql` agrega una sola receta de ejemplo.
+- Los datos de ejemplo de `datos_ejemplo.dart` solo se usan en pruebas (`EstadoApp` sin nube).
+- Lo guardado en el navegador por la v0.1 (clave `recetario.v1`) no se sube ni se borra.
