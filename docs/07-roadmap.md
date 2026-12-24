@@ -46,7 +46,7 @@ Decidido: solo hay dominio (Hosting México), sin hosting; se usa Cloudflare Pag
 | # | Pendiente | Qué incluye | Depende de |
 |---|---|---|---|
 | P13 | **Confirmar al eliminar de la despensa** | Mensaje «Se quitará de tu despensa junto con su precio. Tus gastos en Administrador no cambian». Propuesta: no borrar los gastos | Decisión del dueño |
-| P10 | **Mejorar el escáner** | Propuesta: cambiar Tesseract por PaddleOCR (PP-OCRv5 latino) en el navegador, gratis y sin servidor. En las 2 hojas de prueba leyó bien todas las cantidades impresas (medido en PC, falta en navegador y teléfono) | Decisión del dueño |
+| P10 | **Mejorar el escáner** | Propuesta: cambiar Tesseract por PaddleOCR (PP-OCRv5 latino) en el navegador, gratis y sin servidor. En las 2 hojas de prueba leyó bien todas las cantidades impresas. Página de prueba publicada en `/prueba-ocr/` (`app/tool/prueba-ocr/`): en Chrome de PC, 4.5–5.7 s por foto; con CPU 4 veces más lenta (simulada), 38 s. Falta medir en teléfono. Al integrarlo: usar un worker (no congelar la pantalla) y resolver que necesita `unsafe-eval` | Decisión del dueño |
 | P22 | **Tazas a gramos** | Tabla de peso por taza para que un ingrediente no salga en dos líneas de Compras | Decisión del dueño |
 | P23 | **Otros gastos operativos** | Anotar gas, luz, empaques y mano de obra en Administrador | Decisión del dueño + SQL |
 | P24 | **Ordenar ingredientes arrastrando** | En el editor de recetas (nueva, editar y revisión del escaneo), arrastrar cada ingrediente para cambiar el orden en que se muestra; que funcione con el dedo y con teclado | — |

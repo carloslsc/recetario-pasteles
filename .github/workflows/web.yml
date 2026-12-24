@@ -45,6 +45,9 @@ jobs:
         run: flutter build web --release --base-href "/${{ github.event.repository.name }}/"
 
       - run: bash tool/revalidar_archivos.sh
+      # Página de prueba del lector PaddleOCR (pendiente P10). No bloquea la publicación si falla la descarga.
+      - run: bash tool/prueba-ocr/preparar.sh
+        continue-on-error: true
 
       - uses: actions/upload-pages-artifact@v3
         with:

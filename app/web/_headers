@@ -6,3 +6,6 @@
   Referrer-Policy: no-referrer
   Permissions-Policy: camera=(self), microphone=(), geolocation=(), payment=()
   Content-Security-Policy: default-src 'self'; script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval' https://www.gstatic.com; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://upkmmndnnjavkdqcpltw.supabase.co; font-src 'self' data: https://fonts.gstatic.com; connect-src 'self' data: blob: https://upkmmndnnjavkdqcpltw.supabase.co https://fonts.gstatic.com https://www.gstatic.com; worker-src 'self' blob:; object-src 'none'; base-uri 'self'; frame-ancestors 'none'
+# La página de prueba del lector necesita «unsafe-eval» (OpenCV); usa solo la política de su propio HTML.
+/prueba-ocr/*
+  ! Content-Security-Policy

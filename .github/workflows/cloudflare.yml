@@ -31,6 +31,9 @@ jobs:
       - run: flutter test
       - run: flutter build web --release --base-href /
       - run: bash tool/revalidar_archivos.sh
+      # Página de prueba del lector PaddleOCR (pendiente P10). No bloquea la publicación si falla la descarga.
+      - run: bash tool/prueba-ocr/preparar.sh
+        continue-on-error: true
       - name: Publicar
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
