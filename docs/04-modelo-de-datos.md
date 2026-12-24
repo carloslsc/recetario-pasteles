@@ -57,7 +57,7 @@
 | estado | enum | listo · pendiente · procesando · error |
 | url | String? | asset, blob o (futuro) URL firmada |
 | recetaId | String? | |
-| tamanoBytes | int? | ≤ 100 MB |
+| tamanoBytes | int? | ≤ 50 MB |
 | diametroCm, alturaCm | double? | |
 | creadoEn | DateTime | |
 | temporal | bool | no se guarda |
@@ -73,9 +73,11 @@ Definición: `supabase/migrations/`. Conversión fila ↔ modelo: `app/lib/servi
 
 | Tabla | Clave | Contenido |
 |---|---|---|
-| `recetas` | (usuario_id, id) | Campos de Receta en snake_case. `ingredientes` es jsonb dentro de la receta, para guardarla completa en una sola operación. `modelo3dId` aún no se guarda. Para el cliente: `descripcion_cliente`, `precio`, `imagen` (ruta en el bucket `fotos`) |
+| `recetas` | (usuario_id, id) | Campos de Receta en snake_case. `ingredientes` es jsonb dentro de la receta, para guardarla completa en una sola operación. `hojas`: fotos de la hoja escaneada (bucket privado `hojas`). Para el cliente: `descripcion_cliente`, `precio`, `imagen` (ruta en el bucket `fotos`) |
 | `despensa` | (usuario_id, id) | Campos de ItemDespensa |
 | `compartidos` | token | Enlace de cliente: una receta por clave (RN-CLI-03) |
+| `ajustes` | usuario_id | Marca: empresa, fuente, color, logo |
+| `modelos_3d` | (usuario_id, id) | Ficha del modelo; `archivo` es la ruta en el bucket `modelos` y `receta_id` su receta |
 | `compras` | usuario_id | Una lista activa: `pasteles` {recetaId: n} y `comprados` [clave] |
 
 ## Futuro
@@ -83,8 +85,6 @@ Definición: `supabase/migrations/`. Conversión fila ↔ modelo: `app/lib/servi
 ```sql
 escaneos          (id uuid pk, usuario_id fk, receta_id fk null, imagenes text[], resultado jsonb, estado, creado_en)
 importaciones     (id uuid pk, usuario_id fk, archivo, mapeo jsonb, filas int, importadas int, creada_en)
-modelos_3d        (id uuid pk, usuario_id fk, receta_id fk null, origen, formato, estado,
-                   ruta_glb, ruta_usdz, ruta_miniatura, tamano_bytes, diametro_cm, altura_cm, creado_en)
 trabajos_3d       (id uuid pk, modelo_id fk, tipo 'convertir'|'video', estado, progreso int,
                    error text, intentos int, creado_en, terminado_en)
 sinonimos_usuario (usuario_id fk, texto, clave)  -- RN-ING-03

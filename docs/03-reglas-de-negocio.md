@@ -64,7 +64,7 @@ Estado: ✅ implementada en la versión preliminar · 🔜 pendiente (requiere b
 | RN-ESC-03 | Cada campo leído trae una **confianza** (0–1). Por debajo de **0.8** se marca en amarillo para revisar. Un ingrediente sin cantidad legible queda con cantidad 0 y confianza baja. | ✅ | `umbralConfianza`, `parsearIngrediente` |
 | RN-ESC-04 | **Nada se guarda sin pasar por «Comprobar y editar».** Al guardar, el usuario confirma los campos y la confianza pasa a 1. | ✅ | `receta_editor_screen.dart` |
 | RN-ESC-05 | La foto se lee **gratis y en el dispositivo** con OCR (Tesseract, español) y no se envía a ningún servidor. Reglas propias ordenan el texto en receta. Solo web; en Android/iOS 🔜 (ML Kit / Apple Vision). Opción futura: Claude en una Edge Function, con la clave **solo** en el backend. | ✅ web | `web/ocr/lector.js`, `lectura_receta.dart` |
-| RN-ESC-06 | La foto original se guarda comprimida (~300 KB) junto a la receta para compararla después. | 🔜 | API + Storage |
+| RN-ESC-06 | Al guardar una receta escaneada se guardan sus páginas (JPEG, máx. 1600 px) en un almacén **privado**: solo las ve el dueño, con direcciones que caducan en 1 h. Se borran con la receta. | ✅ | `_guardarHojas`, `hoja_original.dart`, bucket `hojas` |
 | RN-ESC-07 | Validaciones de sentido común antes de mostrar: temperatura 100–260 °C, cantidades razonables (mismas de RN-REC). | ✅ | `validarReceta` |
 | RN-ESC-08 | Antes de leer se quitan sombras y manchas de luz, y la imagen se lleva a 1300 px en su lado corto. | ✅ | `lector.js` |
 | RN-ESC-09 | Los errores de lectura se corrigen con un vocabulario de repostería («Acette» → «Aceite»). Un ingrediente con palabras adivinadas o desconocidas queda **por revisar**. Alérgenos sugeridos según ingredientes, siempre por confirmar. | ✅ | `lectura_receta.dart` |
@@ -113,14 +113,14 @@ Estado: ✅ implementada en la versión preliminar · 🔜 pendiente (requiere b
 | ID | Regla | Estado | Dónde |
 |---|---|---|---|
 | RN-3D-01 | Formatos aceptados al subir: **GLB, glTF, USDZ, OBJ, STL, FBX**. | ✅ | `Formato3D` |
-| RN-3D-02 | Tamaño máximo por archivo subido: **100 MB**. | ✅ | `tamanoMaximo3D` |
+| RN-3D-02 | Tamaño máximo por archivo subido: **50 MB** (límite del plan gratuito de Supabase). | ✅ | `tamanoMaximo3D`, bucket `modelos` |
 | RN-3D-03 | GLB/glTF se muestran **al instante**. USDZ, OBJ, STL y FBX quedan «Pendiente de procesar» hasta que la API 3D los convierta. | ✅ | `modelos_screen.dart` |
 | RN-3D-04 | La API 3D siempre entrega: `modelo.glb` (≤ ~8 MB, ~50 mil triángulos, texturas 2K), `modelo.usdz` (realidad aumentada en iPhone), `modelo_ligero.glb` y `miniatura.webp`. | 📝 | API 3D |
-| RN-3D-05 | Una receta tiene **como máximo un** modelo principal. Un modelo puede no tener receta. Vincular un modelo a otra receta lo desvincula de la anterior. | ✅ | `EstadoApp.vincularModelo` |
+| RN-3D-05 | Una receta tiene **como máximo un** modelo principal. Un modelo puede no tener receta. Vincular un modelo a otra receta lo desvincula de la anterior, y al modelo que tuviera. | ✅ | `EstadoApp._vincular` |
 | RN-3D-06 | Video para 3D: 45 a 90 s (máx. 120 s), una vuelta a la altura del plato y otra desde arriba. | ✅ límite / 🔜 guía | `modelos_screen.dart` |
 | RN-3D-07 | El interior (capas) no sale del video exterior: el corte se dibuja con las capas de la receta o con un video de una rebanada. | 📝 | — |
 | RN-3D-08 | El video original se borra después de procesar (o se conserva 30 días en almacenamiento barato). | 📝 | API 3D |
-| RN-3D-09 | Versión preliminar: los archivos subidos viven solo en la sesión del navegador (no se guardan al recargar). | ✅ | `Modelo3D.temporal` |
+| RN-3D-09 | El archivo se guarda en Supabase Storage y la ficha en `modelos_3d`. Un `.glb` se comprueba antes de subirlo. Al eliminar el modelo se borra el archivo. | ✅ | `subirModelo`, `esGlb` |
 
 ## RN-SEG · Cuentas y seguridad
 
@@ -136,9 +136,18 @@ Estado: ✅ implementada en la versión preliminar · 🔜 pendiente (requiere b
 | ID | Regla | Estado | Dónde |
 |---|---|---|---|
 | RN-CLI-01 | Descripción para el cliente (máx. 600) y precio **no son obligatorios al guardar**. Si faltan, el catálogo muestra un icono; para compartir sí se piden. | ✅ | `faltaParaCliente`, `IconoPorCompletar` |
-| RN-CLI-02 | El cliente ve **solo** nombre, foto, descripción, precio y alérgenos. Nunca ingredientes, pasos, notas ni costo: la base no se los entrega. | ✅ | `receta_compartida()` |
+| RN-CLI-02 | El cliente ve **solo** la marca, nombre, foto, modelo 3D, descripción, precio y alérgenos. Nunca ingredientes, pasos, notas, costo ni la hoja original: la base no se los entrega. | ✅ | `receta_compartida()` |
 | RN-CLI-03 | Cada enlace lleva una clave aleatoria (UUID) después de «#». Solo da lectura de esa receta y se puede desactivar. | ✅ | `compartidos`, `enlaceCliente` |
+| RN-CLI-05 | Si hay foto y modelo 3D, se ve la foto con el botón «Ver en 3D»; si solo hay modelo, se abre directo. Si el modelo no carga, vuelve la foto. | ✅ | `cliente.js` |
 | RN-CLI-04 | Fotos: JPG, PNG o WebP, máx. 5 MB, reducidas a 1600 px y sin datos ocultos. Son visibles para quien tenga su dirección exacta, aun después de dejar de compartir. | ✅ | bucket `fotos` |
+
+## RN-MAR · Marca de la empresa
+
+| ID | Regla | Estado | Dónde |
+|---|---|---|---|
+| RN-MAR-01 | Un logo y un nombre (máx. 60) por cuenta, opcionales. Aparecen en todos los enlaces compartidos, también en los ya enviados. | ✅ | `ajustes_screen.dart`, tabla `ajustes` |
+| RN-MAR-02 | 8 fuentes para el nombre, con los archivos en la propia página (no se piden a Google desde la página del cliente). | ✅ | `FuenteMarca`, `web/fuentes/` |
+| RN-MAR-03 | Color de una paleta o `#RRGGBB`. Si se lee mal sobre blanco (contraste < 3) se avisa, sin impedirlo. | ✅ | `logic/marca.dart` |
 
 ## RN-NUB · Guardado en la nube
 

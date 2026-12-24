@@ -41,8 +41,8 @@ enum Formato3D {
   }
 }
 
-/// Tamaño máximo de archivo 3D subido: 100 MB (RN-3D-02).
-const tamanoMaximo3D = 100 * 1024 * 1024;
+/// Tamaño máximo de archivo 3D subido: 50 MB, el límite del plan gratuito de Supabase (RN-3D-02).
+const tamanoMaximo3D = 50 * 1024 * 1024;
 
 class Modelo3D {
   Modelo3D({
@@ -52,6 +52,7 @@ class Modelo3D {
     required this.formato,
     required this.estado,
     this.url,
+    this.archivo,
     this.recetaId,
     this.tamanoBytes,
     this.diametroCm,
@@ -68,14 +69,16 @@ class Modelo3D {
 
   /// Ruta del asset o URL (blob: en web) que el visor puede abrir.
   String? url;
+
+  /// Ruta del archivo en Supabase Storage (RN-3D-09).
+  String? archivo;
   String? recetaId;
   int? tamanoBytes;
   double? diametroCm;
   double? alturaCm;
   final DateTime creadoEn;
 
-  /// En la versión preliminar, los archivos subidos solo viven en memoria
-  /// hasta que exista el backend; al recargar la página se pierden.
+  /// Solo en memoria (pruebas sin nube): no se guarda.
   final bool temporal;
 
   bool get visible => estado == EstadoModelo.listo && url != null && formato.visibleDirecto;
@@ -87,6 +90,7 @@ class Modelo3D {
         'formato': formato.name,
         'estado': estado.name,
         'url': url,
+        'archivo': archivo,
         'recetaId': recetaId,
         'tamanoBytes': tamanoBytes,
         'diametroCm': diametroCm,
@@ -101,6 +105,7 @@ class Modelo3D {
         formato: Formato3D.values.firstWhere((f) => f.name == j['formato'], orElse: () => Formato3D.glb),
         estado: EstadoModelo.values.firstWhere((e) => e.name == j['estado'], orElse: () => EstadoModelo.pendiente),
         url: j['url'] as String?,
+        archivo: j['archivo'] as String?,
         recetaId: j['recetaId'] as String?,
         tamanoBytes: j['tamanoBytes'] as int?,
         diametroCm: (j['diametroCm'] as num?)?.toDouble(),

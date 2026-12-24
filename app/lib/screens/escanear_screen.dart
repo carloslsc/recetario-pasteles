@@ -6,8 +6,9 @@ import 'package:image_picker/image_picker.dart';
 
 import '../logic/lectura_receta.dart' show LecturaVacia;
 import '../models/receta.dart';
-import '../services/lector_texto.dart' show lectorDisponible, pdfAImagenes;
+import '../services/lector_texto.dart' show lectorDisponible, pdfAImagenes, reducirImagen;
 import '../services/servicio_escaneo.dart';
+import '../state/estado_app.dart';
 import '../ui/comunes.dart';
 import '../ui/tema.dart';
 import 'receta_editor_screen.dart';
@@ -26,7 +27,7 @@ class _EscanearScreenState extends State<EscanearScreen> {
   static const maxPaginas = 5; // RN-ESC-01
   final ServicioEscaneo servicio = ServicioEscaneoOcr();
   final paginas = <Uint8List>[];
-  bool procesando = false, abriendoPdf = false;
+  bool procesando = false, abriendoPdf = false, guardandoHojas = false;
 
   Future<void> _agregar(ImageSource fuente) async {
     if (paginas.length >= maxPaginas) {
@@ -100,14 +101,36 @@ class _EscanearScreenState extends State<EscanearScreen> {
       ),
     ));
     if (id != null && mounted) {
+      await _guardarHojas(id);
+      if (!mounted) return;
       setState(paginas.clear);
       abrirReceta(context, id);
     }
   }
 
+  /// Guarda las páginas reducidas junto a la receta (RN-ESC-06). La receta ya está guardada: si falla, solo se avisa.
+  Future<void> _guardarHojas(String id) async {
+    final estado = EstadoScope.of(context);
+    final nube = estado.nube;
+    if (nube == null) return;
+    setState(() => guardandoHojas = true);
+    final rutas = <String>[];
+    try {
+      for (final p in paginas) {
+        rutas.add(await nube.subirHoja(await reducirImagen(p)));
+      }
+    } catch (_) {
+      if (mounted) mostrarMensaje(context, 'La receta se guardó, pero no todas las fotos de la hoja (${rutas.length} de ${paginas.length}).');
+    }
+    final r = estado.receta(id);
+    if (r != null && rutas.isNotEmpty) estado.guardarReceta(r.copia()..hojas = rutas);
+    if (mounted) setState(() => guardandoHojas = false);
+  }
+
   @override
   Widget build(BuildContext context) {
     final movil = Pantalla.esMovil(context);
+    final procesando = this.procesando || guardandoHojas;
     return SingleChildScrollView(
       padding: EdgeInsets.fromLTRB(movil ? 20 : 32, 24, movil ? 20 : 32, 40),
       child: Centrado(
@@ -122,7 +145,7 @@ class _EscanearScreenState extends State<EscanearScreen> {
             tipo: 'ambar',
             icono: Icons.fact_check_outlined,
             texto: lectorDisponible
-                ? 'La foto se lee en tu dispositivo y no se envía a ningún lado. El texto impreso se lee mejor que los '
+                ? 'La foto se lee en tu dispositivo. Al guardar la receta, la hoja se guarda en tu cuenta y solo tú la ves. El texto impreso se lee mejor que los '
                     'apuntes a mano: compara siempre las cantidades con tu hoja. La primera lectura tarda más.'
                 : 'La lectura de fotos solo está disponible en la versión web.',
           ),
@@ -191,7 +214,9 @@ class _EscanearScreenState extends State<EscanearScreen> {
               icon: procesando
                   ? const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white))
                   : const Icon(Icons.auto_awesome_outlined),
-              label: Text(procesando ? 'Leyendo la receta…' : 'Leer receta (${paginas.length} ${paginas.length == 1 ? 'página' : 'páginas'})'),
+              label: Text(guardandoHojas
+                  ? 'Guardando la hoja…'
+                  : procesando ? 'Leyendo la receta…' : 'Leer receta (${paginas.length} ${paginas.length == 1 ? 'página' : 'páginas'})'),
             ),
           const SizedBox(height: 24),
           Text('Consejos para que salga mejor', style: titulo(17)),

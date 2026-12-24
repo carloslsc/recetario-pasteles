@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../ui/tema.dart';
+import 'ajustes_screen.dart';
 import 'buscar_screen.dart';
 import 'compras_screen.dart';
 import 'despensa_screen.dart';
@@ -17,7 +18,8 @@ enum Seccion {
   compras('Compras', Icons.shopping_cart_outlined, Icons.shopping_cart),
   modelos('Modelos 3D', Icons.view_in_ar_outlined, Icons.view_in_ar),
   importar('Importar hojas', Icons.table_chart_outlined, Icons.table_chart),
-  despensa('Despensa', Icons.kitchen_outlined, Icons.kitchen);
+  despensa('Despensa', Icons.kitchen_outlined, Icons.kitchen),
+  ajustes('Ajustes', Icons.settings_outlined, Icons.settings);
 
   const Seccion(this.etiqueta, this.icono, this.iconoActivo);
   final String etiqueta;
@@ -44,6 +46,7 @@ class Shell extends StatelessWidget {
         Seccion.modelos => const ModelosScreen(),
         Seccion.importar => const ImportarScreen(),
         Seccion.despensa => const DespensaScreen(),
+        Seccion.ajustes => const AjustesScreen(),
       };
 
   @override
@@ -73,7 +76,7 @@ class Shell extends StatelessWidget {
         return Scaffold(
           body: SafeArea(
             child: Row(children: [
-              NavigationRail(
+              _RielDesplazable(NavigationRail(
                 extended: extendido,
                 minExtendedWidth: 232,
                 selectedIndex: Seccion.values.indexOf(actual),
@@ -89,7 +92,7 @@ class Shell extends StatelessWidget {
                   for (final s in Seccion.values)
                     NavigationRailDestination(icon: Icon(s.icono), selectedIcon: Icon(s.iconoActivo), label: Text(s.etiqueta)),
                 ],
-              ),
+              )),
               const VerticalDivider(width: 1, color: Paleta.borde),
               Expanded(child: cuerpo),
             ]),
@@ -98,4 +101,17 @@ class Shell extends StatelessWidget {
       },
     );
   }
+}
+
+/// En pantallas bajas (teléfono acostado) el menú lateral se desplaza en vez de cortarse.
+class _RielDesplazable extends StatelessWidget {
+  const _RielDesplazable(this.riel);
+  final Widget riel;
+
+  @override
+  Widget build(BuildContext context) => LayoutBuilder(
+        builder: (context, c) => SingleChildScrollView(
+          child: ConstrainedBox(constraints: BoxConstraints(minHeight: c.maxHeight), child: IntrinsicHeight(child: riel)),
+        ),
+      );
 }

@@ -57,6 +57,7 @@ class _InicioScreenState extends State<InicioScreen> {
                           si: 'Restablecer')) {
                     await estado.restablecerEjemplo();
                   }
+                  if (v == 'ajustes') seccionActual.value = Seccion.ajustes;
                   if (v == 'contrasena' && context.mounted) await cambiarContrasena(context, estado.alCambiarContrasena!);
                   // RN-NUB-02: no perder cambios pendientes al salir.
                   if (v == 'salir' &&
@@ -68,6 +69,7 @@ class _InicioScreenState extends State<InicioScreen> {
                   }
                 },
                 itemBuilder: (_) => [
+                  const PopupMenuItem(value: 'ajustes', child: Text('Ajustes')),
                   if (estado.nube == null) const PopupMenuItem(value: 'reset', child: Text('Restablecer datos de ejemplo')),
                   if (estado.alCambiarContrasena != null)
                     const PopupMenuItem(value: 'contrasena', child: Text('Cambiar contraseña')),

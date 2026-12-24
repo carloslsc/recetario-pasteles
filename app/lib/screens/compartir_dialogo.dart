@@ -40,8 +40,8 @@ Future<void> compartirReceta(BuildContext context, Receta r) async {
       content: SizedBox(
         width: 440,
         child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
-          const Text('Verá el nombre, la foto, la descripción, el precio y los alérgenos. '
-              'No verá ingredientes, pasos, notas ni costos.'),
+          const Text('Verá tu marca, el nombre, la foto o el modelo 3D, la descripción, el precio y los alérgenos. '
+              'No verá ingredientes, pasos, notas, costos ni la hoja original.'),
           const SizedBox(height: 14),
           SelectableText(enlace, style: const TextStyle(fontSize: 13, color: Paleta.tenue)),
           const SizedBox(height: 14),

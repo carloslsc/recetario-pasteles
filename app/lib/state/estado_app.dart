@@ -6,6 +6,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import '../data/datos_ejemplo.dart';
 import '../logic/compras.dart';
 import '../logic/importacion.dart';
+import '../models/ajustes.dart';
 import '../models/despensa.dart';
 import '../models/modelo3d.dart';
 import '../models/receta.dart';
@@ -27,6 +28,7 @@ class EstadoApp extends ChangeNotifier {
   List<Receta> recetas = [];
   List<ItemDespensa> despensa = [];
   List<Modelo3D> modelos = [];
+  Ajustes ajustes = Ajustes();
 
   /// Lista de compras activa: id de receta → número de pasteles.
   Map<String, int> pastelesPorReceta = {};
@@ -66,6 +68,11 @@ class EstadoApp extends ChangeNotifier {
       final d = await nube!.cargar();
       recetas = [...d.recetas];
       despensa = [...d.despensa];
+      modelos = [...d.modelos];
+      ajustes = d.ajustes ?? Ajustes();
+      for (final r in recetas) {
+        r.modelo3dId = modelos.where((m) => m.recetaId == r.id).firstOrNull?.id;
+      }
       pastelesPorReceta = {...d.pasteles};
       comprados = {...d.comprados};
       _confirmado.addAll(_filasActuales());
@@ -80,6 +87,8 @@ class EstadoApp extends ChangeNotifier {
   Map<String, Map<String, String>> _filasActuales() => {
         'recetas': {for (final r in recetas) r.id: jsonEncode(recetaAFila(r))},
         'despensa': {for (final d in despensa) d.id: jsonEncode(despensaAFila(d))},
+        'modelos_3d': {for (final m in modelos.where((m) => !m.temporal)) m.id: jsonEncode(modeloAFila(m))},
+        'ajustes': {'marca': jsonEncode(ajustes.toJson())},
         'compras': {'lista': jsonEncode({'pasteles': pastelesPorReceta, 'comprados': comprados.toList()})},
       };
 
@@ -137,6 +146,7 @@ class EstadoApp extends ChangeNotifier {
         modelos = (j['modelos'] as List).map((e) => Modelo3D.fromJson(e as Map<String, dynamic>)).toList();
         pastelesPorReceta = (j['compras'] as Map<String, dynamic>? ?? {}).map((k, v) => MapEntry(k, v as int));
         comprados = ((j['comprados'] as List?) ?? []).cast<String>().toSet();
+        ajustes = Ajustes.fromJson(j['ajustes'] as Map<String, dynamic>? ?? {});
       } catch (_) {
         _cargarEjemplo();
       }
@@ -165,6 +175,7 @@ class EstadoApp extends ChangeNotifier {
         'modelos': modelos.where((m) => !m.temporal).map((m) => m.toJson()).toList(),
         'compras': pastelesPorReceta,
         'comprados': comprados.toList(),
+        'ajustes': ajustes.toJson(),
       }),
     );
   }
@@ -181,6 +192,24 @@ class EstadoApp extends ChangeNotifier {
     _cambio();
   }
 
+  /// Quita de la nube archivos que ya no se usan. Si falla no afecta al usuario: solo ocupan espacio.
+  Future<void> _limpiar(String almacen, Iterable<String?> rutas) async {
+    final r = rutas.whereType<String>().toList();
+    if (nube == null || r.isEmpty) return;
+    try {
+      await nube!.borrarArchivos(almacen, r);
+    } catch (e) {
+      debugPrint('No se borraron archivos de $almacen: $e');
+    }
+  }
+
+  // ---------- Ajustes ----------
+  void guardarAjustes(Ajustes a) {
+    if (ajustes.logo != a.logo) _limpiar('fotos', [ajustes.logo]);
+    ajustes = a;
+    _cambio();
+  }
+
   // ---------- Recetas ----------
   Receta? receta(String id) => recetas.where((r) => r.id == id).firstOrNull;
 
@@ -191,6 +220,7 @@ class EstadoApp extends ChangeNotifier {
     }
     final idx = recetas.indexWhere((x) => x.id == r.id);
     if (idx >= 0) {
+      if (recetas[idx].imagen != r.imagen) _limpiar('fotos', [recetas[idx].imagen]);
       recetas[idx] = r;
     } else {
       recetas.insert(0, r);
@@ -199,6 +229,11 @@ class EstadoApp extends ChangeNotifier {
   }
 
   void eliminarReceta(String id) {
+    final r = receta(id);
+    if (r != null) {
+      _limpiar('fotos', [r.imagen]);
+      _limpiar('hojas', r.hojas);
+    }
     recetas.removeWhere((r) => r.id == id);
     pastelesPorReceta.remove(id);
     for (final m in modelos.where((m) => m.recetaId == id)) {
@@ -224,6 +259,11 @@ class EstadoApp extends ChangeNotifier {
         final copia = r.copia(id: f.duplicadaDeId);
         copia.favorita = viejo?.favorita ?? false;
         copia.modelo3dId = viejo?.modelo3dId;
+        // La hoja de cálculo no trae estos datos: se conservan.
+        copia.descripcionCliente = viejo?.descripcionCliente ?? '';
+        copia.precio = viejo?.precio;
+        copia.imagen = viejo?.imagen;
+        copia.hojas = [...?viejo?.hojas];
         guardarSinAviso(copia);
       } else {
         guardarSinAviso(r);
@@ -326,11 +366,17 @@ class EstadoApp extends ChangeNotifier {
     for (final r in recetas.where((r) => r.modelo3dId == modeloId)) {
       r.modelo3dId = null;
     }
+    if (recetaId != null) {
+      for (final otro in modelos.where((x) => x.recetaId == recetaId)) {
+        otro.recetaId = null;
+      }
+    }
     m.recetaId = recetaId;
     if (recetaId != null) receta(recetaId)?.modelo3dId = modeloId;
   }
 
   void eliminarModelo(String id) {
+    _limpiar('modelos', [modelo(id)?.archivo]);
     modelos.removeWhere((m) => m.id == id);
     for (final r in recetas.where((r) => r.modelo3dId == id)) {
       r.modelo3dId = null;

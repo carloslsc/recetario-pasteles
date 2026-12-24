@@ -8,7 +8,9 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:recetario/core/unidades.dart';
 import 'package:recetario/data/datos_ejemplo.dart';
 import 'package:recetario/main.dart';
+import 'package:recetario/models/ajustes.dart';
 import 'package:recetario/models/despensa.dart';
+import 'package:recetario/models/modelo3d.dart';
 import 'package:recetario/models/receta.dart';
 import 'package:recetario/screens/sesion_screen.dart';
 import 'package:recetario/services/repositorio_nube.dart';
@@ -44,6 +46,17 @@ class NubeFalsa implements RepositorioNube {
   Future<String> subirFoto(Uint8List bytes) async => 'u/1.jpeg';
   @override
   String urlFoto(String ruta) => 'https://example.com/$ruta';
+  @override
+  Future<String> subirModelo(Uint8List bytes, Formato3D formato) async => 'u/m.glb';
+  @override
+  String urlModelo(String ruta) => 'https://example.com/$ruta';
+  @override
+  Future<String> subirHoja(Uint8List bytes) async => 'u/h.jpeg';
+  @override
+  Future<List<String>> urlsHojas(List<String> rutas) async => [for (final r in rutas) 'https://example.com/$r'];
+  @override
+  Future<void> borrarArchivos(String almacen, List<String> rutas) async => llamadas.add('archivos $almacen ${rutas.join(',')}');
+
   @override
   Future<String> compartir(String recetaId) async {
     llamadas.add('compartir $recetaId');
@@ -91,12 +104,52 @@ void main() {
     }
   });
 
+  test('modelo 3D va a la nube y vuelve igual', () {
+    final m = Modelo3D(id: 'm', nombre: 'Panqué', origen: OrigenModelo.subido, formato: Formato3D.glb, estado: EstadoModelo.listo, archivo: 'u/m.glb', recetaId: 'a', tamanoBytes: 9);
+    expect(modeloAFila(modeloDeFila(modeloAFila(m))), modeloAFila(m));
+    final sql = File('../supabase/migrations/20261226000000_marca_y_modelos.sql').readAsStringSync();
+    for (final c in [...modeloAFila(m).keys, ...Ajustes().toJson().keys]) {
+      expect(sql, contains(RegExp('\\n  $c ')));
+    }
+    for (final f in FuenteMarca.values) {
+      expect(sql, contains("'${f.name}'"));
+      expect(File('web/fuentes/${f.name}.woff2').existsSync(), isTrue);
+      expect(File('web/cliente.html').readAsStringSync(), contains('marca-${f.name};'));
+    }
+  });
+
+  test('RN-3D-05/09: el modelo se guarda, se vincula al cargar y se borra con su archivo', () async {
+    Modelo3D m(String id, String? receta) => Modelo3D(id: id, nombre: id, origen: OrigenModelo.subido, formato: Formato3D.glb, estado: EstadoModelo.listo, archivo: 'u/$id.glb', recetaId: receta);
+    final nube = NubeFalsa(DatosNube(recetas: [_receta('a', 'Uno')], modelos: [m('viejo', 'a')]));
+    final e = EstadoApp(nube: nube);
+    await e.cargar();
+    expect(e.receta('a')!.modelo3dId, 'viejo');
+    e.agregarModelo(m('nuevo', 'a'));
+    await pumpEventQueue();
+    expect(e.modelo('viejo')!.recetaId, isNull);
+    expect(nube.llamadas, ['guardar modelos_3d nuevo,viejo']);
+    e.eliminarModelo('nuevo');
+    await pumpEventQueue();
+    expect(nube.llamadas.skip(1), ['archivos modelos u/nuevo.glb', 'borrar modelos_3d nuevo']);
+  });
+
+  test('RN-ESC-06: al borrar la receta se borran su foto y su hoja; cambiar la foto borra la anterior', () async {
+    final nube = NubeFalsa(DatosNube(recetas: [_receta('a', 'Uno')..imagen = 'f1'..hojas = ['h1', 'h2']]));
+    final e = EstadoApp(nube: nube);
+    await e.cargar();
+    e.guardarReceta(e.receta('a')!.copia()..imagen = 'f2');
+    e.eliminarReceta('a');
+    await pumpEventQueue();
+    expect(nube.llamadas.where((l) => l.startsWith('archivos')), ['archivos fotos f1', 'archivos fotos f2', 'archivos hojas h1,h2']);
+  });
+
   test('las columnas que envía la app existen en la migración', () {
     final sql = File('../supabase/migrations/20261223000000_inicial.sql').readAsStringSync();
-    final clientes = File('../supabase/migrations/20261225000000_clientes.sql').readAsStringSync();
+    final clientes = File('../supabase/migrations/20261225000000_clientes.sql').readAsStringSync() +
+        File('../supabase/migrations/20261226000000_marca_y_modelos.sql').readAsStringSync();
     String tabla(String t) => sql.split('create table public.$t (')[1].split('\n);')[0];
     for (final c in recetaAFila(_receta('a', 'A')).keys) {
-      expect(tabla('recetas') + clientes, contains(RegExp('\\n  (add column if not exists )?$c ')));
+      expect(tabla('recetas') + clientes, contains(RegExp('(\\n  |add column if not exists )$c ')));
     }
     for (final c in despensaAFila(despensaEjemplo().first).keys) {
       expect(tabla('despensa'), contains(RegExp('\\n  $c ')));

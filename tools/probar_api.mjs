@@ -92,12 +92,12 @@ try {
   ok('compartir: crea enlace', r.status === 201, r);
   const clave = r.datos?.[0]?.token;
   r = await pedir('POST', '/rest/v1/rpc/receta_compartida', { cuerpo: { clave } });
-  ok('compartir: el cliente solo ve lo permitido', Object.keys(r.datos ?? {}).sort().join() === 'alergenos,descripcion,imagen,nombre,precio', r);
+  ok('compartir: el cliente solo ve lo permitido', Object.keys(r.datos ?? {}).sort().join() === 'alergenos,descripcion,imagen,marca,modelo,nombre,precio', r);
   r = await yo('DELETE', `/rest/v1/compartidos?receta_id=eq.${id}`);
   r = await pedir('POST', '/rest/v1/rpc/receta_compartida', { cuerpo: { clave } });
   ok('compartir: enlace desactivado', r.status === 200 && r.datos === null, r);
 
-  for (const [n, ruta] of Object.entries({ recetas: R, despensa: D, compras: C, compartidos: '/rest/v1/compartidos' })) {
+  for (const [n, ruta] of Object.entries({ recetas: R, despensa: D, compras: C, compartidos: '/rest/v1/compartidos', ajustes: '/rest/v1/ajustes', modelos: '/rest/v1/modelos_3d' })) {
     r = await pedir('GET', ruta);
     ok(`seguridad: sin sesión no se lee ${n}`, r.status === 401, r);
   }

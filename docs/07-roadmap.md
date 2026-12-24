@@ -23,24 +23,20 @@ reglas en `03` y su flujo en `02`.
 | P2 | **Dos sitios en Cloudflare Pages** | Uno solo con la página del cliente y otro con el catálogo. Apagar GitHub Pages al final | Cuenta del dueño |
 | P3 | **Cloudflare Access en el catálogo** | Código al correo antes de abrir el sitio de administración | P2 |
 | P4 | **Descargar copia** | Archivo con recetas, despensa y compras; opción para restaurarlo | — |
-| P5 | **Ajustes** | Pestaña con logo, nombre de la empresa, fuente y color del nombre, y vista previa | SQL |
-| P6 | **Logo y nombre en la página del cliente** | Aplicar lo elegido en Ajustes | P5 |
-| P7 | **Guardar modelos 3D** | Archivos y ficha en la nube (hoy se pierden al recargar, RN-3D-09) | SQL |
-| P8 | **Modelo 3D en la página del cliente** | Verlo y girarlo desde el enlace | P7 |
-| P9 | **Guardar la foto de la hoja original** | Compararla después con la receta (RN-ESC-06) | — |
 | P10 | **Mejorar el escáner** | Corregir fallas vistas con la cámara real | Pruebas en teléfono |
-| P11 | **Modelo 3D desde video** | Servidor con GPU (RN-3D-04, RN-3D-08) | P7, presupuesto |
+| P11 | **Modelo 3D desde video** | Servidor con GPU (RN-3D-04, RN-3D-08) | Presupuesto |
 
 Aplazado por el dueño: verificación en dos pasos.
 
-Hecho: PDF y varias fotos en el escáner; descripción, precio y foto para el cliente, con icono si faltan;
+Hecho: ajustes de marca; marca y modelo 3D en la página del cliente; modelos 3D y hoja original en la nube; PDF y varias fotos en el escáner; descripción, precio y foto para el cliente, con icono si faltan;
 enlace de solo lectura; login una vez por dispositivo; cambiar contraseña.
 
 ## Pendientes conocidos de la v0.1
 
 - El OCR lee bien el texto impreso, pero falla con los apuntes a mano; quedan en las notas como «Texto poco claro».
 - El escaneo solo funciona en la versión web.
-- Los modelos subidos y los videos no se guardan al recargar.
+- Los videos no se guardan ni se convierten.
+- El plan gratuito de Supabase da 1 GB para archivos en total.
 - Grabar video en web depende del navegador; en escritorio abre el selector de archivos.
 - `.gltf` con archivos externos no se puede ver (usar `.glb`).
 - GitHub Pages no permite uso comercial tipo SaaS: para producción, mover el frontend a otro hosting.

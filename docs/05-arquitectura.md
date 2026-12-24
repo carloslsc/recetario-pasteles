@@ -48,7 +48,7 @@ No hay API propia en Node.js: la app usa la API REST que genera Supabase, median
 | `ServicioSesion` → `ServicioSesionSupabase` | ✅ correo y contraseña |
 | `web/cliente.html` + `cliente.js` → `receta_compartida()` | ✅ página de solo lectura para clientes, sin Flutter |
 | `ServicioEscaneoOcr` → `web/ocr/lector.js` | ✅ OCR en el navegador · 🔜 ML Kit en Android/iOS · opcional: Edge Function con Claude (la clave solo vive ahí) |
-| `crearUrlLocal` (blob) para modelos | 🔜 Supabase Storage |
+| Archivos en Storage: `fotos`, `modelos` (dirección exacta) y `hojas` (privado) | ✅ |
 | Video → modelo «pendiente» | 🔜 trabajo en el worker 3D |
 
 ## Worker 3D (futuro, Python)

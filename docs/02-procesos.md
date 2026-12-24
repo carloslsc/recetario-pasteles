@@ -35,7 +35,8 @@ Tomar/elegir fotos (1–5) → Leer receta → Comprobar y editar → Guardar �
      («Se leyó: …») (RN-ESC-03, RN-UI-05).
    - Botón «Ver foto» para comparar con la imagen original.
    - Todo es editable; nada se guarda sin este paso (RN-ESC-04).
-4. **Guardar**: valida, la receta queda con origen «Escaneada» y abre su detalle. ✅
+4. **Guardar**: valida, la receta queda con origen «Escaneada», se guarda la foto de la hoja (RN-ESC-06) y abre su
+   detalle, donde está «Ver hoja original». ✅
 
 ## P-IMP · Importar recetas desde hojas
 
@@ -85,12 +86,11 @@ Elegir archivo → Relacionar columnas → Comprobar y editar → Importar
 2. Se valida el formato (RN-3D-01) y el tamaño (RN-3D-02). ✅
 3. Se pregunta a qué receta pertenece (RN-3D-05). ✅
 4. GLB/glTF: queda «Listo» y se abre en el visor. Otros formatos: «Pendiente de procesar» (RN-3D-03). ✅
-5. Hoy el archivo vive solo en la sesión (RN-3D-09). 🔜 Futuro: subida a Storage con URL firmada → la API
-   3D convierte/optimiza → estado «Procesando» → «Listo».
+5. El archivo se sube a Storage y queda guardado (RN-3D-09). ✅ Convertir otros formatos 🔜.
 
 ## P-3D-B · Crear un modelo 3D con video
 
-1. «Grabar» abre la cámara (máx. 120 s) (RN-3D-06). ✅
+1. «Grabar» está desactivado hasta que exista el servidor 3D. Después abrirá la cámara (máx. 120 s) (RN-3D-06). 🔜
 2. Se crea un modelo «Pendiente» vinculado a la receta. ✅
 3. 🔜 El video se sube a Storage, la API crea un trabajo y el worker 3D hace:
    extraer cuadros → reconstrucción (fotogrametría / Gaussian splatting) → limpieza y escala con el
@@ -115,7 +115,12 @@ Elegir archivo → Relacionar columnas → Comprobar y editar → Importar
 3. Detalle → «Compartir»: si falta algo pide completarlo; si no, muestra el enlace para copiarlo o verlo. ✅
 4. El cliente abre `cliente.html#<clave>` sin cuenta y solo ve lo permitido (RN-CLI-02). ✅
 5. «Dejar de compartir» o borrar la receta desactiva el enlace (RN-CLI-03). ✅
-6. Mostrar el modelo 3D, el logo y el nombre de la empresa 🔜.
+6. Arriba ve el logo y el nombre de la empresa (RN-MAR); si hay modelo 3D, puede girarlo (RN-CLI-05). ✅
+
+## P-MAR · Ajustes de la marca
+
+1. Sección **Ajustes** (en teléfono: menú ⋮ de Inicio): logo, nombre, fuente y color, con vista previa (RN-MAR). ✅
+2. «Guardar» lo aplica a todos los enlaces. ✅
 
 ## P-DATOS · Datos
 

@@ -9,6 +9,9 @@ import '../ui/comunes.dart';
 import '../ui/tema.dart';
 import 'visor3d_screen.dart';
 
+/// Un GLB empieza con las letras «glTF».
+bool esGlb(List<int> b) => b.length > 12 && String.fromCharCodes(b.take(4)) == 'glTF';
+
 /// Modelos 3D: subir un archivo propio (P-3D-A) o grabar un video (P-3D-B).
 class ModelosScreen extends StatelessWidget {
   const ModelosScreen({super.key});
@@ -24,29 +27,62 @@ class ModelosScreen extends StatelessWidget {
       return;
     }
     if (f.size > tamanoMaximo3D) {
-      mostrarMensaje(context, 'El archivo pesa más de 100 MB.');
+      mostrarMensaje(context, 'El archivo pesa más de 50 MB.');
       return;
     }
     if (formato == Formato3D.gltf) {
       mostrarMensaje(context, 'Aviso: un .gltf suele depender de otros archivos (.bin, texturas). Si no se ve, súbelo como .glb.');
     }
-    final url = formato.visibleDirecto && f.bytes != null ? crearUrlLocal(f.bytes!, 'model/gltf-binary') : null;
+    final bytes = f.bytes;
+    if (bytes == null) return;
+    if (formato == Formato3D.glb && !esGlb(bytes)) {
+      mostrarMensaje(context, 'Este archivo no es un GLB válido.');
+      return;
+    }
     final recetaId = await _elegirReceta(context, null);
     if (!context.mounted) return;
-    final m = Modelo3D(
+
+    final nube = estado.nube;
+    String? archivo;
+    if (nube != null) {
+      showDialog<void>(
+        context: context,
+        barrierDismissible: false,
+        builder: (_) => const AlertDialog(
+          content: Row(children: [CircularProgressIndicator(), SizedBox(width: 20), Expanded(child: Text('Subiendo el modelo…'))]),
+        ),
+      );
+      final navegador = Navigator.of(context, rootNavigator: true);
+      try {
+        archivo = await nube.subirModelo(bytes, formato);
+      } catch (_) {
+        if (context.mounted) mostrarMensaje(context, 'No se pudo subir el modelo. Revisa tu conexión.');
+        return;
+      } finally {
+        navegador.pop();
+      }
+    }
+    final url = !formato.visibleDirecto
+        ? null
+        : archivo != null
+            ? nube!.urlModelo(archivo)
+            : crearUrlLocal(bytes, 'model/gltf-binary');
+    estado.agregarModelo(Modelo3D(
       id: 'm-${DateTime.now().millisecondsSinceEpoch}',
       nombre: f.name.replaceAll(RegExp(r'\.[^.]+$'), ''),
       origen: OrigenModelo.subido,
       formato: formato,
-      // RN-3D-03: GLB/glTF se muestran directo; los demás esperan a la API 3D para convertirse.
+      // RN-3D-03: GLB/glTF se muestran directo; los demás esperan a poder convertirse.
       estado: url != null ? EstadoModelo.listo : EstadoModelo.pendiente,
       url: url,
+      archivo: archivo,
       recetaId: recetaId,
       tamanoBytes: f.size,
-      temporal: true,
-    );
-    estado.agregarModelo(m);
-    mostrarMensaje(context, url != null ? 'Modelo agregado.' : 'Modelo guardado; se convertirá cuando esté la API 3D.');
+      temporal: nube == null,
+    ));
+    if (context.mounted) {
+      mostrarMensaje(context, url != null ? 'Modelo guardado.' : 'Archivo guardado. Para verlo en 3D, expórtalo como GLB: aún no convertimos este formato.');
+    }
   }
 
   Future<void> _grabar(BuildContext context) async {
@@ -109,7 +145,7 @@ class ModelosScreen extends StatelessWidget {
         ancho: 980,
         child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
           Text('Modelos 3D', style: titulo(movil ? 26 : 32)),
-          const Text('Sube un modelo que ya tengas o graba un video de tu pastel.', style: TextStyle(color: Paleta.tenue)),
+          const Text('Sube el modelo de un pastel y vincúlalo a su receta. Tus clientes lo verán en el enlace.', style: TextStyle(color: Paleta.tenue)),
           const SizedBox(height: 16),
           LayoutBuilder(builder: (context, c) {
             final dos = c.maxWidth >= 560;
@@ -117,16 +153,16 @@ class ModelosScreen extends StatelessWidget {
               _Opcion(
                 icono: Icons.upload_file,
                 titulo: 'Subir archivo 3D',
-                texto: 'GLB o glTF se ven al instante. USDZ, OBJ, STL y FBX se convertirán con la API 3D. Máx. 100 MB.',
+                texto: 'GLB o glTF se ven al instante. USDZ, OBJ, STL y FBX se guardan, pero todavía no se pueden ver. Máx. 50 MB.',
                 boton: 'Elegir archivo',
                 onTap: () => _subir(context),
               ),
               _Opcion(
                 icono: Icons.videocam_outlined,
                 titulo: 'Grabar video',
-                texto: 'Rodea el pastel despacio (45 a 90 s). El modelo se genera en la API 3D.',
-                boton: 'Grabar',
-                onTap: () => _grabar(context),
+                texto: 'Crear el modelo a partir de un video todavía no está disponible.',
+                boton: estado.nube == null ? 'Grabar' : 'Próximamente',
+                onTap: estado.nube == null ? () => _grabar(context) : null,
               ),
             ];
             return dos
@@ -137,13 +173,6 @@ class ModelosScreen extends StatelessWidget {
                   ])
                 : Column(children: [tarjetas[0], const SizedBox(height: 12), tarjetas[1]]);
           }),
-          const SizedBox(height: 12),
-          const Aviso(
-            tipo: 'ambar',
-            icono: Icons.science_outlined,
-            texto: 'Versión preliminar: los archivos que subas solo se ven en esta sesión del navegador; '
-                'todavía no se guardan en la nube.',
-          ),
           const SizedBox(height: 20),
           Text('Mis modelos (${estado.modelos.length})', style: titulo(18)),
           const SizedBox(height: 10),
@@ -206,7 +235,7 @@ class _Opcion extends StatelessWidget {
   const _Opcion({required this.icono, required this.titulo, required this.texto, required this.boton, required this.onTap});
   final IconData icono;
   final String titulo, texto, boton;
-  final VoidCallback onTap;
+  final VoidCallback? onTap;
 
   @override
   Widget build(BuildContext context) => Card(

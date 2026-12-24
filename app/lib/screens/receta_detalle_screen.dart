@@ -8,6 +8,7 @@ import '../state/estado_app.dart';
 import '../ui/comunes.dart';
 import '../ui/tema.dart';
 import 'compartir_dialogo.dart';
+import 'hoja_original.dart';
 import 'receta_editor_screen.dart';
 import 'shell.dart';
 import 'tarjeta_receta.dart' show PortadaReceta;
@@ -103,6 +104,15 @@ class _RecetaDetalleScreenState extends State<RecetaDetalleScreen> {
           accion: TextButton(
             onPressed: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => RecetaEditorScreen(receta: r))),
             child: const Text('Completar'),
+          ),
+        ),
+      if (r.hojas.isNotEmpty && estado.nube != null)
+        Padding(
+          padding: const EdgeInsets.symmetric(vertical: 12),
+          child: OutlinedButton.icon(
+            onPressed: () => verHojaOriginal(context, r),
+            icon: const Icon(Icons.description_outlined),
+            label: const Text('Ver hoja original'),
           ),
         ),
       if (r.precio != null) Text('Precio al cliente: ${formatearPrecio(r.precio!)}', style: const TextStyle(fontWeight: FontWeight.w600)),

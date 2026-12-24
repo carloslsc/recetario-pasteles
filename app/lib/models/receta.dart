@@ -87,10 +87,12 @@ class Receta {
     this.descripcionCliente = '',
     this.precio,
     this.imagen,
+    List<String>? hojas,
     this.camposPorRevisar = const {},
   })  : alergenos = alergenos ?? [],
         ingredientes = ingredientes ?? [],
         pasos = pasos ?? [],
+        hojas = hojas ?? [],
         creadaEn = creadaEn ?? DateTime.now();
 
   final String id;
@@ -121,6 +123,9 @@ class Receta {
   /// Ruta de la foto del pastel en Supabase Storage (RN-CLI-04).
   String? imagen;
 
+  /// Rutas de las fotos de la hoja escaneada; solo las ve el dueño (RN-ESC-06).
+  List<String> hojas;
+
   /// Campos que el escáner o la importación marcaron con baja confianza.
   /// Solo vive durante la revisión; no se guarda.
   Set<String> camposPorRevisar;
@@ -147,6 +152,7 @@ class Receta {
         descripcionCliente: descripcionCliente,
         precio: precio,
         imagen: imagen,
+        hojas: [...hojas],
         camposPorRevisar: {...camposPorRevisar},
       );
 
@@ -172,6 +178,7 @@ class Receta {
         'descripcionCliente': descripcionCliente,
         'precio': precio,
         'imagen': imagen,
+        'hojas': hojas,
       };
 
   factory Receta.fromJson(Map<String, dynamic> j) => Receta(
@@ -198,5 +205,6 @@ class Receta {
         descripcionCliente: j['descripcionCliente'] as String? ?? '',
         precio: (j['precio'] as num?)?.toDouble(),
         imagen: j['imagen'] as String?,
+        hojas: (j['hojas'] as List?)?.cast<String>().toList(),
       );
 }

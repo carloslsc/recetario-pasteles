@@ -82,6 +82,19 @@
     }
   };
 
+  // Copia ligera de una foto para guardarla: JPEG de máx. 1600 px (RN-ESC-06).
+  window.recetarioReducir = async function (bytes) {
+    const foto = await createImageBitmap(new Blob([bytes]), { imageOrientation: 'from-image' });
+    const escala = Math.min(1, 1600 / Math.max(foto.width, foto.height));
+    const lienzo = document.createElement('canvas');
+    lienzo.width = Math.round(foto.width * escala);
+    lienzo.height = Math.round(foto.height * escala);
+    lienzo.getContext('2d').drawImage(foto, 0, 0, lienzo.width, lienzo.height);
+    foto.close();
+    const blob = await new Promise((ok) => lienzo.toBlob(ok, 'image/jpeg', 0.75));
+    return new Uint8Array(await blob.arrayBuffer());
+  };
+
   // Devuelve JSON: páginas → líneas → palabras { t: texto, c: confianza 0–100 }.
   window.recetarioLeerPaginas = async function (paginas) {
     await cargarTesseract();

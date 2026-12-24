@@ -4,6 +4,50 @@ const API = 'https://upkmmndnnjavkdqcpltw.supabase.co';
 const CLAVE_PUBLICA = 'sb_publishable_vh0eroXgrnh76knZ-7I5NQ_0sbGGN_h';
 const $ = (id) => document.getElementById(id);
 
+const archivo = (almacen, ruta) =>
+  API + '/storage/v1/object/public/' + almacen + '/' + ruta.split('/').map(encodeURIComponent).join('/');
+const FUENTES = ['bricolage', 'inter', 'playfair', 'lora', 'dancing', 'pacifico', 'vibes', 'lobster'];
+
+function mostrarMarca(m) {
+  const { empresa = '', fuente, color, logo } = m ?? {};
+  $('marca').hidden = !empresa && !logo;
+  $('empresa').hidden = !empresa;
+  $('empresa').textContent = empresa;
+  if (FUENTES.includes(fuente)) $('empresa').style.fontFamily = 'marca-' + fuente + ', system-ui, sans-serif';
+  if (/^#[0-9A-F]{6}$/.test(color)) $('empresa').style.color = color;
+  $('logo').hidden = !logo;
+  if (logo) {
+    $('logo').onerror = () => { $('logo').hidden = true; };
+    $('logo').alt = empresa ? '' : 'Logo';
+    $('logo').src = archivo('fotos', logo);
+  }
+}
+
+// El visor pesa casi 1 MB: solo se descarga si hay modelo, y con foto solo si el cliente lo pide.
+function abrir3d(p) {
+  const s = document.createElement('script');
+  s.type = 'module';
+  s.src = 'assets/packages/model_viewer_plus/assets/model-viewer.min.js';
+  document.head.appendChild(s);
+  const v = document.createElement('model-viewer');
+  v.id = 'visor';
+  for (const [k, x] of Object.entries({
+    src: archivo('modelos', p.modelo), alt: 'Modelo 3D de ' + p.nombre, 'camera-controls': '', 'auto-rotate': '',
+    'shadow-intensity': '1', 'touch-action': 'pan-y', ar: '', 'ar-modes': 'webxr scene-viewer quick-look',
+  })) v.setAttribute(k, x);
+  const fallo = () => {
+    $('espacio3d').replaceChildren();
+    $('ayuda').hidden = true;
+    $('foto').hidden = !p.imagen;
+  };
+  v.addEventListener('error', fallo);
+  s.onerror = fallo;
+  $('foto').hidden = true;
+  $('ver3d').hidden = true;
+  $('ayuda').hidden = false;
+  $('espacio3d').replaceChildren(v);
+}
+
 async function mostrar() {
   const avisar = (t) => { $('pastel').hidden = true; $('aviso').hidden = false; $('aviso').textContent = t; };
   const noDisponible = 'Este enlace ya no está disponible. Pide uno nuevo a tu pastelería.';
@@ -41,8 +85,14 @@ async function mostrar() {
   if (p.imagen) {
     $('foto').onerror = () => { $('foto').hidden = true; };
     $('foto').alt = 'Foto de ' + p.nombre;
-    $('foto').src = API + '/storage/v1/object/public/fotos/' + p.imagen.split('/').map(encodeURIComponent).join('/');
+    $('foto').src = archivo('fotos', p.imagen);
   }
+  mostrarMarca(p.marca);
+  $('espacio3d').replaceChildren();
+  $('ayuda').hidden = true;
+  $('ver3d').hidden = !(p.modelo && p.imagen);
+  $('ver3d').onclick = () => abrir3d(p);
+  if (p.modelo && !p.imagen) abrir3d(p);
   $('aviso').hidden = true;
   $('pastel').hidden = false;
 }

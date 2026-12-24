@@ -5,13 +5,27 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="robots" content="noindex">
   <meta name="referrer" content="no-referrer">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'unsafe-inline'; img-src 'self' https://upkmmndnnjavkdqcpltw.supabase.co; connect-src https://upkmmndnnjavkdqcpltw.supabase.co; base-uri 'none'; form-action 'none'">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'wasm-unsafe-eval' https://www.gstatic.com; style-src 'unsafe-inline'; font-src 'self'; img-src 'self' data: blob: https://upkmmndnnjavkdqcpltw.supabase.co; connect-src 'self' data: blob: https://upkmmndnnjavkdqcpltw.supabase.co https://www.gstatic.com; worker-src blob:; base-uri 'none'; form-action 'none'">
   <title>Pastel</title>
   <link rel="icon" type="image/png" href="favicon.png">
   <style>
+    @font-face { font-family: marca-bricolage; src: url(fuentes/bricolage.woff2) format('woff2'); font-display: swap; }
+    @font-face { font-family: marca-inter; src: url(fuentes/inter.woff2) format('woff2'); font-display: swap; }
+    @font-face { font-family: marca-playfair; src: url(fuentes/playfair.woff2) format('woff2'); font-display: swap; }
+    @font-face { font-family: marca-lora; src: url(fuentes/lora.woff2) format('woff2'); font-display: swap; }
+    @font-face { font-family: marca-dancing; src: url(fuentes/dancing.woff2) format('woff2'); font-display: swap; }
+    @font-face { font-family: marca-pacifico; src: url(fuentes/pacifico.woff2) format('woff2'); font-display: swap; }
+    @font-face { font-family: marca-vibes; src: url(fuentes/vibes.woff2) format('woff2'); font-display: swap; }
+    @font-face { font-family: marca-lobster; src: url(fuentes/lobster.woff2) format('woff2'); font-display: swap; }
     * { box-sizing: border-box; margin: 0; }
     body { background: #fbf7f4; color: #2a1e1a; font: 17px/1.55 system-ui, sans-serif; min-height: 100vh; }
     main { max-width: 640px; margin: 0 auto; background: #fff; min-height: 100vh; }
+    #marca { padding: 24px; text-align: center; }
+    #logo { display: block; max-height: 96px; max-width: 70%; margin: 0 auto; object-fit: contain; }
+    #empresa { font-size: clamp(26px, 7.5vw, 36px); line-height: 1.25; margin-top: 8px; overflow-wrap: anywhere; }
+    #visor { display: block; width: 100%; height: min(100vw, 480px, 70vh); background: #f1e7e1; }
+    #ver3d { display: block; margin: 16px auto 0; min-height: 48px; padding: 0 22px; border: 0; border-radius: 14px; background: #2a1e1a; color: #fff; font: 600 16px system-ui, sans-serif; cursor: pointer; }
+    #ayuda { text-align: center; margin: 10px 24px 0; }
     #foto { display: block; width: 100%; aspect-ratio: 4 / 3; object-fit: cover; background: #f3ece7; }
     .texto { padding: 28px 24px 40px; }
     h1 { font-size: clamp(28px, 7vw, 38px); line-height: 1.15; overflow-wrap: anywhere; }
@@ -30,7 +44,14 @@
   <main>
     <p id="aviso" role="status">Cargando…</p>
     <article id="pastel" hidden>
+      <header id="marca" hidden>
+        <img id="logo" alt="" hidden>
+        <p id="empresa" hidden></p>
+      </header>
       <img id="foto" alt="" hidden>
+      <div id="espacio3d"></div>
+      <p class="nota" id="ayuda" hidden>Arrastra para girar y pellizca para acercar.</p>
+      <button id="ver3d" type="button" hidden>Ver en 3D</button>
       <div class="texto">
         <h1 id="nombre"></h1>
         <p id="precio" hidden></p>
