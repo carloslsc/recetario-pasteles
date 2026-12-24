@@ -92,3 +92,6 @@ $('copiar').addEventListener('click', async () => {
     $('copiar').textContent = 'No se pudo copiar; haz una captura';
   }
 });
+
+$('estado').textContent = '';
+$('foto').disabled = false;

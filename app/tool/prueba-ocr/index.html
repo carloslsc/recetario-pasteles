@@ -31,10 +31,11 @@
   <main>
     <h1>Prueba del lector de recetas</h1>
     <p>Elige o toma una foto de una receta. Verás cuánto tarda en este equipo y qué alcanza a leer.</p>
-    <p class="tenue">La foto se lee aquí mismo y no se envía a ningún lado. La primera vez descarga unos 30 MB; conviene usar WiFi. No cambia nada de tu recetario.</p>
-    <input id="foto" type="file" accept="image/*">
+    <p class="tenue">La foto se lee aquí mismo y no se envía a ningún lado. La primera vez descarga unos 22 MB; conviene usar WiFi. No cambia nada de tu recetario.</p>
+    <!-- Lo activa prueba.js: una foto elegida antes de que cargue se perdería. -->
+    <input id="foto" type="file" accept="image/*" autocomplete="off" disabled>
     <label for="foto">Elegir o tomar foto</label>
-    <p id="estado" role="status"></p>
+    <p id="estado" role="status">Cargando el programa… Si no avanza en un minuto, recarga la página.</p>
     <img id="vista" alt="Foto elegida" hidden>
     <section id="resultado" hidden>
       <h2>Resultado</h2>
