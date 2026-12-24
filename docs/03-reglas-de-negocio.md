@@ -124,15 +124,15 @@ Estado: ✅ implementada en la versión preliminar · 🔜 pendiente (requiere b
 
 | ID | Regla | Estado | Dónde |
 |---|---|---|---|
-| RN-SEG-01 | Cada usuario solo ve y modifica sus datos. Sin sesión no hay acceso. Lo garantiza la base de datos (Row Level Security), no la app. | ✅ | `supabase/migrations/`, `RaizApp` |
-| RN-SEG-02 | Las cuentas las crea el administrador en Supabase; la app no ofrece registro. | ✅ | `sesion_screen.dart` |
+| RN-SEG-01 | Uso personal **sin inicio de sesión**: todos los dispositivos comparten los mismos datos. Riesgo aceptado por el dueño (dic 2026): quien tenga el enlace puede ver, cambiar y borrar. La base solo abre las filas del dueño. | ✅ | `20261224000000_sin_login.sql`, `main.dart` |
+| RN-SEG-02 | *Retirada:* cuentas creadas por el administrador. | — | |
 
 ## RN-NUB · Guardado en la nube
 
 | ID | Regla | Estado | Dónde |
 |---|---|---|---|
 | RN-NUB-01 | Cada cambio se envía al momento y solo se envía lo que cambió. Si se edita lo mismo en dos equipos, gana el último guardado. | ✅ | `EstadoApp._guardarNube` |
-| RN-NUB-02 | Si un cambio no se pudo guardar se avisa en cualquier pantalla, con «Reintentar». Cerrar sesión con cambios pendientes pide confirmación. | ✅ | `RecetarioApp`, `inicio_screen.dart` |
+| RN-NUB-02 | Si un cambio no se pudo guardar se avisa en cualquier pantalla, con «Reintentar». | ✅ | `RecetarioApp` |
 | RN-NUB-03 | Las reglas que bloquean (RN-REC-01, 03, 04, 06, 09) también se validan en la base de datos. | ✅ | `supabase/migrations/` |
 
 ## RN-UI · Interfaz

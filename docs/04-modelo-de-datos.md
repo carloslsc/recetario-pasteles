@@ -90,4 +90,4 @@ sinonimos_usuario (usuario_id fk, texto, clave)  -- RN-ING-03
 ```
 
 Storage (buckets privados, URL firmadas): `escaneos/`, `modelos/<usuario>/<modelo>/modelo.glb|modelo.usdz|miniatura.webp`, `videos/` (se borran tras procesar, RN-3D-08).
-Seguridad: Row Level Security en todas las tablas por `usuario_id = auth.uid()`.
+Seguridad: Row Level Security en todas las tablas ; sin sesión solo se accede a las filas del dueño (RN-SEG-01).

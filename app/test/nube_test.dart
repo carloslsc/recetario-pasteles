@@ -1,17 +1,13 @@
-// Pruebas de guardado en la nube y sesión (RN-NUB, RN-SEG, P-SES) con servicios falsos.
-import 'dart:async';
+// Pruebas de guardado en la nube (RN-NUB, RN-SEG) con un servicio falso.
 import 'dart:io';
 
-import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:recetario/core/unidades.dart';
 import 'package:recetario/data/datos_ejemplo.dart';
 import 'package:recetario/main.dart';
 import 'package:recetario/models/despensa.dart';
 import 'package:recetario/models/receta.dart';
-import 'package:recetario/screens/sesion_screen.dart';
 import 'package:recetario/services/repositorio_nube.dart';
-import 'package:recetario/services/servicio_sesion.dart';
 import 'package:recetario/state/estado_app.dart';
 
 class NubeFalsa implements RepositorioNube {
@@ -37,27 +33,6 @@ class NubeFalsa implements RepositorioNube {
   Future<void> borrar(String tabla, List<String> ids) async {
     if (falla) throw Exception('sin red');
     llamadas.add('borrar $tabla ${ids.join(',')}');
-  }
-}
-
-class SesionFalsa implements ServicioSesion {
-  final _c = StreamController<void>.broadcast();
-  @override
-  String? usuarioId;
-  @override
-  Stream<void> get cambios => _c.stream;
-  @override
-  Future<String?> entrar(String correo, String contrasena) async {
-    if (contrasena != 'buena') return 'El correo o la contraseña no son correctos.';
-    usuarioId = correo;
-    _c.add(null);
-    return null;
-  }
-
-  @override
-  Future<void> salir() async {
-    usuarioId = null;
-    _c.add(null);
   }
 }
 
@@ -135,22 +110,11 @@ void main() {
     expect(nube.llamadas, ['guardar recetas Uno']);
   });
 
-  testWidgets('P-SES: contraseña mala, entrar, aviso de error y cerrar sesión', (tester) async {
-    final sesion = SesionFalsa();
+  testWidgets('RN-SEG-01: abre sin login y avisa si no se pudo guardar', (tester) async {
     final nube = NubeFalsa(DatosNube(recetas: [_receta('a', 'Pastel de prueba')]));
-    await tester.pumpWidget(RaizApp(sesion: sesion, crearRepositorio: () => nube));
+    await tester.pumpWidget(RecetarioApp(estado: EstadoApp(nube: nube)..cargar()));
     await tester.pumpAndSettle();
 
-    await tester.enterText(find.byType(TextField).first, 'ana');
-    await tester.enterText(find.byType(TextField).last, 'mala');
-    await tester.tap(find.text('Entrar'));
-    await tester.pumpAndSettle();
-    expect(find.textContaining('no son correctos'), findsOneWidget);
-
-    await tester.enterText(find.byType(TextField).last, 'buena');
-    await tester.tap(find.text('Entrar'));
-    await tester.pumpAndSettle();
-    expect(find.byType(SesionScreen), findsNothing);
     expect(find.text('Pastel de prueba', skipOffstage: false), findsOneWidget);
 
     nube.falla = true;
@@ -162,12 +126,7 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.textContaining('sin guardar en la nube'), findsNothing);
 
-    await tester.tap(find.byTooltip('Más opciones'));
-    await tester.pumpAndSettle();
-    expect(find.text('Restablecer datos de ejemplo'), findsNothing);
-    await tester.tap(find.text('Cerrar sesión'));
-    await tester.pumpAndSettle();
-    expect(find.byType(SesionScreen), findsOneWidget);
+    expect(find.byTooltip('Más opciones'), findsNothing); // Con nube no se pueden restablecer los ejemplos.
   });
 
   testWidgets('si no se puede cargar, ofrece reintentar', (tester) async {

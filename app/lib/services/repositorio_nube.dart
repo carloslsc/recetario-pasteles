@@ -5,7 +5,7 @@ import '../models/receta.dart';
 
 typedef Fila = Map<String, dynamic>;
 
-/// Lo que se guarda en la nube por usuario.
+/// Lo que se guarda en la nube.
 class DatosNube {
   DatosNube({this.recetas = const [], this.despensa = const [], this.pasteles = const {}, this.comprados = const {}});
   final List<Receta> recetas;
@@ -60,7 +60,7 @@ class RepositorioSupabase implements RepositorioNube {
 }
 
 // ---------- Conversión fila ↔ modelo ----------
-// `usuario_id` no se envía: la base de datos lo toma de la sesión.
+// `usuario_id` no se envía: la base de datos pone al dueño (RN-SEG-01).
 // `modelo3dId` tampoco: los modelos 3D aún viven solo en la sesión (RN-3D-09).
 
 Fila recetaAFila(Receta r) => {

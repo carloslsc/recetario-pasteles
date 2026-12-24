@@ -48,7 +48,7 @@ class _InicioScreenState extends State<InicioScreen> {
                   Text('Mis recetas', style: titulo(movil ? 28 : 34)),
                 ]),
               ),
-              PopupMenuButton<String>(
+              if (estado.nube == null) PopupMenuButton<String>(
                 tooltip: 'Más opciones',
                 onSelected: (v) async {
                   if (v == 'reset' &&
@@ -56,18 +56,9 @@ class _InicioScreenState extends State<InicioScreen> {
                           si: 'Restablecer')) {
                     await estado.restablecerEjemplo();
                   }
-                  // RN-NUB-02: no perder cambios pendientes al salir.
-                  if (v == 'salir' &&
-                      (!estado.hayCambiosSinGuardar ||
-                          (context.mounted &&
-                              await confirmar(context, 'Cerrar sesión', 'Hay cambios que aún no se guardan en la nube y se perderán.',
-                                  si: 'Salir y perderlos')))) {
-                    await estado.alCerrarSesion?.call();
-                  }
                 },
                 itemBuilder: (_) => [
-                  if (estado.nube == null) const PopupMenuItem(value: 'reset', child: Text('Restablecer datos de ejemplo')),
-                  if (estado.alCerrarSesion != null) const PopupMenuItem(value: 'salir', child: Text('Cerrar sesión')),
+                  const PopupMenuItem(value: 'reset', child: Text('Restablecer datos de ejemplo')),
                 ],
               ),
             ]),
