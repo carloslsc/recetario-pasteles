@@ -63,15 +63,19 @@ Estado: ✅ implementada en la versión preliminar · 🔜 pendiente (requiere b
 | RN-ESC-02 | La imagen se reduce a máx. 2400 px de ancho y calidad 85 antes de procesar. | ✅ | `ImagePicker` |
 | RN-ESC-03 | Cada campo leído trae una **confianza** (0–1). Por debajo de **0.8** se marca en amarillo para revisar. Un ingrediente sin cantidad legible queda con cantidad 0 y confianza baja. | ✅ | `umbralConfianza`, `parsearIngrediente` |
 | RN-ESC-04 | **Nada se guarda sin pasar por «Comprobar y editar».** Al guardar, el usuario confirma los campos y la confianza pasa a 1. | ✅ | `receta_editor_screen.dart` |
-| RN-ESC-05 | La foto se lee **gratis y en el dispositivo** con OCR (Tesseract, español) y no se envía a ningún servidor. Reglas propias ordenan el texto en receta. Solo web; en Android/iOS 🔜 (ML Kit / Apple Vision). Opción futura: Claude en una Edge Function, con la clave **solo** en el backend. | ✅ web | `web/ocr/lector.js`, `lectura_receta.dart` |
+| RN-ESC-05 | La foto se lee **gratis y en el dispositivo** con OCR y no se envía a ningún servidor. Lee **PaddleOCR**, en segundo plano; si no se puede (sin memoria, sin descarga, tarda demasiado), lee Tesseract. Reglas propias ordenan el texto en receta. Solo web; en Android/iOS 🔜 (ML Kit / Apple Vision). Opción futura: Claude en una Edge Function, con la clave **solo** en el backend. | ✅ web | `web/ocr/lector.js`, `tool/lector-ocr/`, `lectura_receta.dart` |
 | RN-ESC-06 | Al guardar una receta escaneada se guardan sus páginas (JPEG, máx. 1600 px) en un almacén **privado**: solo las ve el dueño, con direcciones que caducan en 1 h. Se borran con la receta. | ✅ | `_guardarHojas`, `hoja_original.dart`, bucket `hojas` |
 | RN-ESC-07 | Validaciones de sentido común antes de mostrar: temperatura 100–260 °C, cantidades razonables (mismas de RN-REC). | ✅ | `validarReceta` |
-| RN-ESC-08 | Antes de leer se quitan sombras y manchas de luz, y la imagen se lleva a 1300 px en su lado corto. | ✅ | `lector.js` |
+| RN-ESC-08 | Solo con Tesseract: antes de leer se quitan sombras y manchas de luz, y la imagen se lleva a 1300 px en su lado corto. | ✅ | `lector.js` |
 | RN-ESC-09 | Los errores de lectura se corrigen con un vocabulario de repostería («Acette» → «Aceite»). Un ingrediente con palabras adivinadas o desconocidas queda **por revisar**. Alérgenos sugeridos según ingredientes, siempre por confirmar. | ✅ | `lectura_receta.dart` |
 | RN-ESC-10 | Los ingredientes «c/n» (cantidad necesaria) no llevan número: van a las **notas**. Lo ilegible también, como «Texto poco claro». | ✅ | `lectura_receta.dart` |
 | RN-ESC-11 | Si el número no concuerda con la unidad («4 cucharadita», «1 tazas»), el ingrediente queda **por revisar**: el lector confunde 1 con 4. | ✅ | `lectura_receta.dart` |
 | RN-ESC-12 | Se acepta PDF: cada página se dibuja como imagen en el dispositivo y cuenta para el máximo de 5. | ✅ web | `lector.js`, `escanear_screen.dart` |
 | RN-ESC-13 | Cantidades poco creíbles (más de 20 piezas, tazas o cucharadas; fracciones como 1/33) quedan **por revisar**. | ✅ | `lectura_receta.dart` |
+| RN-ESC-14 | Cada cantidad se une con el ingrediente de su renglón, aunque la hoja esté inclinada o curva. | ✅ | `tool/lector-ocr/renglones.js` |
+| RN-ESC-15 | Si la hoja está de lado o de cabeza, se gira y se lee otra vez. | ✅ web | `tool/lector-ocr/worker.js` |
+| RN-ESC-16 | Se reparan cantidades que el lector junta o confunde: «I cucharadita» → 1, «1/2taza» → 1/2 taza, «11/2» → 1 1/2, «I80 °C» → 180 °C. Si hubo que adivinar, el ingrediente queda **por revisar**. | ✅ | `_repararCantidades` |
+| RN-ESC-17 | Los apuntes no se mezclan con la receta: los del margen izquierdo pasan al final, y los que siguen a los ingredientes van a las **notas**, por revisar. | ✅ | `renglones.js`, `lectura_receta.dart` |
 
 ## RN-IMP · Importación desde hojas
 

@@ -62,6 +62,54 @@ void main() {
     expect(r.horneadoMin, 25);
   });
 
+  test('misma hoja leída con PaddleOCR: todas las cantidades impresas', () {
+    final r = interpretarReceta(paginasDesdeJson(File('test/datos/lectura_panque_paddle.json').readAsStringSync()), id: 'x');
+    expect(r.ingredientes.map((i) => '${i.cantidad.toStringAsFixed(3)} ${i.unidad.simbolo} ${i.nombre}'), [
+      '3.000 pza Huevo', '1.000 pza Ralladura de limón amarillo', '1.000 cdta Vainilla', '1.000 pza Leche condensada',
+      '0.333 taza Leche', '2.000 cda Jugo de limón verde', '300.000 g Harina', '3.000 cdta Polvo para hornear',
+      '1.000 cdta Bicarbonato de sodio', '0.125 cdta Sal', '0.750 taza Aceite', '0.500 taza Azúcar', '1.000 taza Blueberry',
+      '3.000 taza Azúcar glass (glaseado)', //
+    ]);
+    expect(r.nombre, 'Panqué de blueberry con limón');
+    expect([r.temperaturaC, r.horneadoMin], [180, 25]);
+    // La palabra adivinada queda por revisar (RN-ESC-09) y los apuntes van a las notas (RN-ESC-17).
+    expect(r.ingredientes[1].confianza, lessThan(umbralConfianza));
+    expect(r.notas, contains('Moldes paulina'));
+    expect(r.pasos, contains('Sacar y dejar enfriar.'));
+  });
+
+  test('cantidades que el lector junta o confunde (RN-ESC-16)', () {
+    final r = interpretarReceta([
+      lineas('''
+Flan
+Ingredientes
+Vainilla I cucharadita
+Sal l pizca
+Aceite 3/4taza
+Azúcar I/2taza
+Leche 11/2 taza
+Miel 3/+taza
+Jugo de limón verde 2cdas
+Ralladura de limón amar.110 I pieza
+•3 huevos
+I limón
+Harina 300g
+Preparación
+- Mezclar todo con la harina
+- Hornear a I80 °C por 30 minutos.
+''')
+    ], id: 'x');
+    expect(r.ingredientes.map((i) => '${i.cantidad} ${i.unidad.simbolo} ${i.nombre}'), [
+      '1.0 cdta Vainilla', '0.125 cdta Sal', '0.75 taza Aceite', '0.5 taza Azúcar', '1.5 taza Leche', '0.75 taza Miel',
+      '2.0 cda Jugo de limón verde', '1.0 pza Ralladura de limón amarillo', '3.0 pza Huevos', '1.0 pza Limón', '300.0 g Harina', //
+    ]);
+    // Donde hubo que adivinar, queda por revisar.
+    final dudosos = [for (final i in r.ingredientes) if (i.confianza < umbralConfianza) i.nombre];
+    expect(dudosos, ['Sal', 'Leche', 'Miel', 'Ralladura de limón amarillo', 'Limón']);
+    expect(r.temperaturaC, 180);
+    expect(r.pasos, ['Mezclar todo con la harina', 'Hornear a 180 °C por 30 minutos.']);
+  });
+
   test('cantidad al inicio y pasos numerados', () {
     final r = interpretarReceta([
       lineas('''

@@ -6,6 +6,8 @@
   Referrer-Policy: no-referrer
   Permissions-Policy: camera=(self), microphone=(), geolocation=(), payment=()
   Content-Security-Policy: default-src 'self'; script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval' https://www.gstatic.com; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://upkmmndnnjavkdqcpltw.supabase.co; font-src 'self' data: https://fonts.gstatic.com; connect-src 'self' data: blob: https://upkmmndnnjavkdqcpltw.supabase.co https://fonts.gstatic.com https://www.gstatic.com; worker-src 'self' blob:; object-src 'none'; base-uri 'self'; frame-ancestors 'none'
-# La página de prueba del lector necesita «unsafe-eval» (OpenCV); usa solo la política de su propio HTML.
-/prueba-ocr/*
+# El lector corre en un worker, que usa su propia política. OpenCV necesita «unsafe-eval»: se permite solo ahí,
+# no en la app, y el worker no puede conectarse a ningún otro sitio, así que la foto no puede salir (RN-ESC-05).
+/ocr/paddle/*
   ! Content-Security-Policy
+  Content-Security-Policy: default-src 'none'; script-src 'self' 'unsafe-eval' 'wasm-unsafe-eval'; connect-src 'self' data: blob:

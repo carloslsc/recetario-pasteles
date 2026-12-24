@@ -27,6 +27,7 @@ class _EscanearScreenState extends State<EscanearScreen> {
   static const maxPaginas = 5; // RN-ESC-01
   final ServicioEscaneo servicio = ServicioEscaneoOcr();
   final paginas = <Uint8List>[];
+  int paginaLeyendo = 0; // 0: preparando el lector.
   bool procesando = false, abriendoPdf = false, guardandoHojas = false;
 
   Future<void> _agregar(ImageSource fuente) async {
@@ -78,7 +79,13 @@ class _EscanearScreenState extends State<EscanearScreen> {
     setState(() => procesando = true);
     final Receta receta;
     try {
-      receta = await servicio.procesar(paginas, alergenos: EstadoScope.of(context).ajustes.alergenos);
+      receta = await servicio.procesar(
+        paginas,
+        alergenos: EstadoScope.of(context).ajustes.alergenos,
+        avisar: (n) {
+          if (mounted) setState(() => paginaLeyendo = n);
+        },
+      );
     } on LecturaVacia {
       if (mounted) mostrarMensaje(context, 'No se encontró texto legible. Toma la foto más cerca, de frente y con buena luz.');
       return;
@@ -146,7 +153,7 @@ class _EscanearScreenState extends State<EscanearScreen> {
             icono: Icons.fact_check_outlined,
             texto: lectorDisponible
                 ? 'La foto se lee en tu dispositivo. Al guardar la receta, la hoja se guarda en tu cuenta y solo tú la ves. El texto impreso se lee mejor que los '
-                    'apuntes a mano: compara siempre las cantidades con tu hoja. La primera lectura tarda más.'
+                    'apuntes a mano: compara siempre las cantidades con tu hoja. La primera vez se descargan unos 22 MB: conviene usar WiFi.'
                 : 'La lectura de fotos solo está disponible en la versión web.',
           ),
           const SizedBox(height: 16),
@@ -216,7 +223,7 @@ class _EscanearScreenState extends State<EscanearScreen> {
                   : const Icon(Icons.auto_awesome_outlined),
               label: Text(guardandoHojas
                   ? 'Guardando la hoja…'
-                  : procesando ? 'Leyendo la receta…' : 'Leer receta (${paginas.length} ${paginas.length == 1 ? 'página' : 'páginas'})'),
+                  : procesando ? (paginaLeyendo == 0 ? 'Preparando el lector…' : 'Leyendo página $paginaLeyendo de ${paginas.length}…') : 'Leer receta (${paginas.length} ${paginas.length == 1 ? 'página' : 'páginas'})'),
             ),
           const SizedBox(height: 24),
           Text('Consejos para que salga mejor', style: titulo(17)),

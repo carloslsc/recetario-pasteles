@@ -29,11 +29,15 @@ jobs:
           cache: true
       - run: flutter pub get
       - run: flutter test
+      # Lector PaddleOCR (RN-ESC-05): va antes de compilar para que la app guarde sus archivos en el dispositivo.
+      # Los modelos se conservan entre publicaciones; la descarga se verifica siempre.
+      - uses: actions/cache@v4
+        with:
+          path: app/web/ocr/paddle/modelos
+          key: paddle-${{ hashFiles('app/tool/lector-ocr/preparar.sh') }}
+      - run: bash tool/lector-ocr/preparar.sh
       - run: flutter build web --release --base-href /
       - run: bash tool/revalidar_archivos.sh
-      # Página de prueba del lector PaddleOCR (pendiente P10). No bloquea la publicación si falla la descarga.
-      - run: bash tool/prueba-ocr/preparar.sh
-        continue-on-error: true
       - name: Publicar
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}

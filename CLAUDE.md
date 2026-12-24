@@ -45,6 +45,7 @@ flutter pub get
 flutter analyze        # debe quedar en "No issues found!"
 flutter test           # pruebas de reglas de negocio
 flutter run -d chrome  # desarrollo
+bash tool/lector-ocr/preparar.sh   # lector PaddleOCR, antes de compilar; requiere Node. Sin él se lee con Tesseract
 flutter build web --release --base-href /<repositorio>/
 ```
 

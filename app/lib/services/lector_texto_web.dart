@@ -6,8 +6,9 @@ import 'dart:typed_data';
 
 const lectorDisponible = true;
 
-Future<String> leerPaginas(List<Uint8List> imagenes) =>
-    js.promiseToFuture<String>(js.callMethod(html.window, 'recetarioLeerPaginas', [js.jsify(imagenes)]));
+/// [avisar] recibe la página que se está leyendo; 0, mientras se prepara el lector.
+Future<String> leerPaginas(List<Uint8List> imagenes, void Function(int pagina) avisar) => js.promiseToFuture<String>(js.callMethod(
+    html.window, 'recetarioLeerPaginas', [js.jsify(imagenes), js.allowInterop((num n) => avisar(n.toInt()))]));
 
 /// Páginas del PDF como imágenes (hasta [maximo]) y cuántas tiene en total.
 Future<(List<Uint8List>, int)> pdfAImagenes(Uint8List pdf, int maximo) async {

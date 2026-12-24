@@ -46,7 +46,7 @@ Decidido: solo hay dominio (Hosting México), sin hosting; se usa Cloudflare Pag
 | # | Pendiente | Qué incluye | Depende de |
 |---|---|---|---|
 | P13 | **Confirmar al eliminar de la despensa** | Mensaje «Se quitará de tu despensa junto con su precio. Tus gastos en Administrador no cambian». Propuesta: no borrar los gastos | Decisión del dueño |
-| P10 | **Mejorar el escáner** | Propuesta: cambiar Tesseract por PaddleOCR (PP-OCRv5 latino) en el navegador, gratis y sin servidor. En las 2 hojas de prueba leyó bien todas las cantidades impresas. Página de prueba publicada en `/prueba-ocr/` (`app/tool/prueba-ocr/`): en Chrome de PC, 4.5–5.7 s por foto; con CPU 4 veces más lenta (simulada), 38 s. Falta medir en teléfono. Al integrarlo: usar un worker (no congelar la pantalla) y resolver que necesita `unsafe-eval` | Decisión del dueño |
+| P10 | **Medir el escáner en el teléfono** | PaddleOCR ya está integrado (RN-ESC-05, 14 a 17). En Chrome de PC tarda unos 6 s por página; con CPU 4 veces más lenta (simulada), unos 38 s. Falta medir en un teléfono real; si tarda demasiado, leer en un servidor | Prueba del dueño |
 | P22 | **Tazas a gramos** | Tabla de peso por taza para que un ingrediente no salga en dos líneas de Compras | Decisión del dueño |
 | P23 | **Otros gastos operativos** | Anotar gas, luz, empaques y mano de obra en Administrador | Decisión del dueño + SQL |
 | P24 | **Ordenar ingredientes arrastrando** | En el editor de recetas (nueva, editar y revisión del escaneo), arrastrar cada ingrediente para cambiar el orden en que se muestra; que funcione con el dedo y con teclado | — |
@@ -62,12 +62,12 @@ Decidido: solo hay dominio (Hosting México), sin hosting; se usa Cloudflare Pag
 Guardar un alérgeno, un gasto y una fecha de compra; subir logo, foto y modelo 3D; enviar un enlace por
 WhatsApp; escanear con la cámara.
 
-Hecho: fondo de la tarjeta del cliente; vista de administrador con gastos; ajustes de marca; catálogo de alérgenos; enviar por WhatsApp; marca y modelo 3D en la página del cliente; modelos 3D y hoja original en la nube; PDF y varias fotos en el escáner; descripción, precio y foto para el cliente, con icono si faltan;
+Hecho: escáner con PaddleOCR; fondo de la tarjeta del cliente; vista de administrador con gastos; ajustes de marca; catálogo de alérgenos; enviar por WhatsApp; marca y modelo 3D en la página del cliente; modelos 3D y hoja original en la nube; PDF y varias fotos en el escáner; descripción, precio y foto para el cliente, con icono si faltan;
 enlace de solo lectura; login una vez por dispositivo; cambiar contraseña.
 
 ## Pendientes conocidos de la v0.1
 
-- El OCR lee bien el texto impreso, pero falla con los apuntes a mano; quedan en las notas como «Texto poco claro».
+- El OCR lee bien el texto impreso; los apuntes a mano salen en gran parte, con errores, y hay que corregirlos.
 - El escaneo solo funciona en la versión web.
 - Los videos no se guardan ni se convierten.
 - El plan gratuito de Supabase da 1 GB para archivos en total.

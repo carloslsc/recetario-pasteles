@@ -26,8 +26,9 @@ Tomar/elegir fotos (1–5) → Leer receta → Comprobar y editar → Guardar �
 1. Sección **Escanear**: «Tomar foto» (cámara) o «Elegir de la galería». Se pueden agregar hasta 5 páginas
    y quitar cualquiera (RN-ESC-01, RN-ESC-02). ✅
 2. «Leer receta» pasa las páginas a `ServicioEscaneo.procesar()`. ✅ web
-   - `ServicioEscaneoOcr`: limpia la foto, lee el texto en el navegador y arma la receta con **confianza por
-     campo** (RN-ESC-05, RN-ESC-08, RN-ESC-09, RN-ESC-10).
+   - `ServicioEscaneoOcr`: lee el texto en el navegador, endereza la hoja si está girada y arma la receta con
+     **confianza por campo** (RN-ESC-05, RN-ESC-09, RN-ESC-10, RN-ESC-14 a RN-ESC-17).
+   - El botón dice qué página se está leyendo. La primera vez se descargan unos 22 MB.
    - De un PDF se leen sus páginas como imágenes (RN-ESC-12).
    - Si no hay texto legible, avisa y conserva las fotos. En Android/iOS todavía no está disponible 🔜.
 3. **Comprobar y editar** (`RecetaEditorScreen`, modo `revisarEscaneo`): ✅

@@ -1,4 +1,5 @@
 // Lectura de fotos en el navegador (RN-ESC-05). La foto no se envía a ningún servidor.
+// Lee con PaddleOCR (carpeta paddle/, la arma tool/lector-ocr/preparar.sh). Si no se puede, con Tesseract.
 (function () {
   const base = new URL('ocr/', document.baseURI).href;
   let carga;
@@ -95,8 +96,58 @@
     return new Uint8Array(await blob.arrayBuffer());
   };
 
+  async function puntos(bytes) {
+    const foto = await createImageBitmap(new Blob([bytes]), { imageOrientation: 'from-image' });
+    const escala = Math.min(1, 2400 / Math.max(foto.width, foto.height));
+    const lienzo = document.createElement('canvas');
+    lienzo.width = Math.round(foto.width * escala);
+    lienzo.height = Math.round(foto.height * escala);
+    const ctx = lienzo.getContext('2d', { willReadFrequently: true });
+    ctx.drawImage(foto, 0, 0, lienzo.width, lienzo.height);
+    foto.close();
+    return ctx.getImageData(0, 0, lienzo.width, lienzo.height);
+  }
+
+  async function leerConPaddle(paginas, avisar) {
+    const obrero = new Worker(base + 'paddle/worker.js', { type: 'module' });
+    // Sin límite, un teléfono sin memoria dejaría la pantalla esperando para siempre.
+    const pedir = (imagen, segundos) => new Promise((ok, mal) => {
+      const reloj = setTimeout(() => mal(new Error('El lector tardó demasiado.')), segundos * 1000);
+      obrero.onmessage = ({ data }) => {
+        clearTimeout(reloj);
+        if (data.error) mal(new Error(data.error));
+        else ok(data.lineas);
+      };
+      obrero.onerror = () => { clearTimeout(reloj); mal(new Error('No se pudo iniciar el lector.')); };
+      obrero.postMessage({ imagen }, imagen ? [imagen.data.buffer] : []);
+    });
+    try {
+      await pedir(null, 120); // Descarga unos 22 MB la primera vez.
+      const salida = [];
+      for (const bytes of paginas) {
+        avisar(salida.length + 1);
+        salida.push(await pedir(await puntos(bytes), 150));
+      }
+      return salida;
+    } finally {
+      obrero.terminate(); // Libera la memoria.
+    }
+  }
+
   // Devuelve JSON: páginas → líneas → palabras { t: texto, c: confianza 0–100 }.
-  window.recetarioLeerPaginas = async function (paginas) {
+  // `avisar` recibe el número de la página que se está leyendo; 0, mientras se prepara el lector.
+  window.recetarioLeerPaginas = async function (paginas, avisar) {
+    avisar(0);
+    try {
+      return JSON.stringify(await leerConPaddle(paginas, avisar));
+    } catch (e) {
+      console.warn('PaddleOCR no disponible; se lee con Tesseract.', e);
+      return leerConTesseract(paginas, avisar);
+    }
+  };
+
+  async function leerConTesseract(paginas, avisar) {
+    avisar(0);
     await cargarTesseract();
     const lector = await Tesseract.createWorker('spa', 1, {
       workerPath: base + 'worker.min.js', corePath: base, langPath: base, workerBlobURL: false,
@@ -105,6 +156,7 @@
       await lector.setParameters({ tessedit_pageseg_mode: '6', user_defined_dpi: '300' });
       const salida = [];
       for (const bytes of paginas) {
+        avisar(salida.length + 1);
         const { data } = await lector.recognize(await preparar(bytes));
         salida.push(data.lines.map((l) => l.words.map((p) => ({ t: p.text, c: Math.round(p.confidence) }))));
       }
@@ -112,5 +164,5 @@
     } finally {
       await lector.terminate();
     }
-  };
+  }
 })();

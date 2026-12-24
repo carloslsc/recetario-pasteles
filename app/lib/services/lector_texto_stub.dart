@@ -7,5 +7,5 @@ Future<(List<Uint8List>, int)> pdfAImagenes(Uint8List pdf, int maximo) =>
 
 Future<Uint8List> reducirImagen(Uint8List imagen) async => imagen;
 
-Future<String> leerPaginas(List<Uint8List> imagenes) =>
+Future<String> leerPaginas(List<Uint8List> imagenes, void Function(int pagina) avisar) =>
     throw UnsupportedError('La lectura de fotos solo está disponible en la versión web.');

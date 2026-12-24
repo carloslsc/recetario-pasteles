@@ -41,3 +41,6 @@ app.*.map.json
 /android/app/debug
 /android/app/profile
 /android/app/release
+
+# Lector PaddleOCR: lo arma tool/lector-ocr/preparar.sh
+/web/ocr/paddle/
