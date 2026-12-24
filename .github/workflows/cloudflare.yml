@@ -30,6 +30,7 @@ jobs:
       - run: flutter pub get
       - run: flutter test
       - run: flutter build web --release --base-href /
+      - run: bash tool/revalidar_archivos.sh
       - name: Publicar
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}

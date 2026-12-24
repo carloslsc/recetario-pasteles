@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import 'core/config.dart';
@@ -77,6 +78,8 @@ class _RaizAppState extends State<RaizApp> {
             key: const ValueKey('sesion'),
             title: 'Recetario de pasteles',
             debugShowCheckedModeBanner: false,
+        localizationsDelegates: GlobalMaterialLocalizations.delegates,
+        supportedLocales: const [Locale('es', 'MX')],
             theme: construirTema(),
             home: SesionScreen(sesion: widget.sesion),
           )
@@ -95,6 +98,8 @@ class RecetarioApp extends StatelessWidget {
       child: MaterialApp(
         title: 'Recetario de pasteles',
         debugShowCheckedModeBanner: false,
+        localizationsDelegates: GlobalMaterialLocalizations.delegates,
+        supportedLocales: const [Locale('es', 'MX')],
         theme: construirTema(),
         // Visible en cualquier pantalla: hay cambios que no llegaron a la nube (RN-NUB-02).
         builder: (context, hijo) => ListenableBuilder(

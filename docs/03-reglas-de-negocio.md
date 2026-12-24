@@ -159,7 +159,7 @@ Estado: ✅ implementada en la versión preliminar · 🔜 pendiente (requiere b
 
 | ID | Regla | Estado | Dónde |
 |---|---|---|---|
-| RN-GAS-01 | Un gasto se registra con la fecha de hoy al «Guardar comprados en la despensa», y al agregar o aumentar algo en Despensa con «Lo compré hoy» marcado (marcado al agregar, desmarcado al editar). No se registran compras anteriores a esta función. | ✅ | `EstadoApp`, tabla `gastos` |
+| RN-GAS-01 | Un gasto se registra al «Guardar comprados en la despensa» (fecha de hoy), y al agregar o aumentar algo en Despensa: hoy si «Lo compré hoy» está marcado (así empieza al agregar; al editar, no), o en la fecha que se elija al desmarcarlo. Sin fecha no se registra. La despensa muestra la última compra. No se registran compras anteriores a esta función. | ✅ | `EstadoApp`, tabla `gastos` |
 | RN-GAS-02 | Costo = cantidad comprada × precio de la despensa; se puede corregir con lo pagado. Sin precio **no suma** y se avisa; al ponerlo, también queda en la despensa si no tenía. | ✅ | `ponerCosto`, `gastos_screen.dart` |
 | RN-GAS-03 | Se agrupa por día, semana (de lunes a domingo) o mes, según la fecha del dispositivo al comprar. | ✅ | `Periodo` |
 | RN-GAS-04 | El gasto de un ingrediente se reparte entre los pasteles según cuánto necesita cada uno. Lo agregado directo en Despensa va a «Sin pastel asignado». | ✅ | `LineaCompra.porReceta`, `ResumenGastos` |
@@ -172,6 +172,7 @@ Estado: ✅ implementada en la versión preliminar · 🔜 pendiente (requiere b
 | RN-NUB-01 | Cada cambio se envía al momento y solo se envía lo que cambió. Si se edita lo mismo en dos equipos, gana el último guardado. | ✅ | `EstadoApp._guardarNube` |
 | RN-NUB-02 | Si un cambio no se pudo guardar se avisa en cualquier pantalla, con «Reintentar». Cerrar sesión con cambios pendientes pide confirmación. | ✅ | `RecetarioApp` |
 | RN-NUB-03 | Las reglas que bloquean (RN-REC-01, 03, 04, 06, 09) también se validan en la base de datos. | ✅ | `supabase/migrations/` |
+| RN-NUB-04 | Al publicar una versión, el navegador debe usar todos los archivos nuevos (también iconos): el service worker pregunta siempre al servidor. | ✅ | `app/tool/revalidar_archivos.sh`, workflows |
 
 ## RN-UI · Interfaz
 

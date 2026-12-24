@@ -64,12 +64,59 @@ void main() {
     final corregida = ItemDespensa(nombre: 'Harina', tipo: TipoUnidad.masa, cantidadBase: 500, precioPorUnidadBase: 0.5);
     e.guardarItemDespensa(corregida, reemplaza: harina);
     expect(e.gastos, hasLength(1));
-    e.guardarItemDespensa(ItemDespensa(nombre: 'Harina', tipo: TipoUnidad.masa, cantidadBase: 700, precioPorUnidadBase: 0.5), reemplaza: corregida, comprado: true);
+    e.guardarItemDespensa(ItemDespensa(nombre: 'Harina', tipo: TipoUnidad.masa, cantidadBase: 700, precioPorUnidadBase: 0.5), reemplaza: corregida, compradoEl: DateTime(2026, 12, 20, 18));
     expect(e.gastos.last.costo, 100);
-    e.guardarItemDespensa(ItemDespensa(nombre: 'Leche', tipo: TipoUnidad.volumen, cantidadBase: 1000), comprado: true);
+    expect(e.gastos.last.fecha, DateTime(2026, 12, 20));
+    e.guardarItemDespensa(ItemDespensa(nombre: 'Leche', tipo: TipoUnidad.volumen, cantidadBase: 1000), compradoEl: DateTime.now());
     expect(e.gastos.last.costo, isNull);
     e.ponerCosto(e.gastos.last, 30);
     expect(e.despensa.firstWhere((d) => d.nombre == 'Leche').precioPorUnidadBase, 0.03);
+  });
+
+  testWidgets('RN-GAS-01: sin «Lo compré hoy» pide la fecha y la guarda', (tester) async {
+    tester.view.physicalSize = const Size(360, 640);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    final e = EstadoApp(nube: NubeFalsa())
+      ..cargado = true
+      ..recetas = [
+        Receta(id: 'a', nombre: 'A', ingredientes: [IngredienteReceta(nombre: 'Harina', cantidad: 1, unidad: Unidad.g)])
+      ];
+    seccionActual.value = Seccion.despensa;
+    await tester.pumpWidget(RecetarioApp(estado: e));
+    await tester.pumpAndSettle();
+    Future<void> tocar(Finder f) async {
+      await tester.ensureVisible(f);
+      await tester.pumpAndSettle();
+      await tester.tap(f);
+      await tester.pumpAndSettle();
+    }
+
+    final campo = find.text('Fecha de compra (opcional)');
+    await tocar(find.text('Agregar'));
+    await tocar(find.text('Harina'));
+    expect(campo, findsNothing);
+    await tocar(find.text('Lo compré hoy'));
+    await tocar(campo);
+    expect(find.text('Fecha de compra'), findsOneWidget);
+    await tocar(find.byTooltip('Mes anterior'));
+    await tocar(find.text('15'));
+    await tocar(find.text('Aceptar'));
+    await tocar(find.text('Guardar'));
+    expect(find.text('Escribe la cantidad que compraste.'), findsOneWidget);
+    await tester.enterText(find.widgetWithText(TextField, 'Cantidad que tienes'), '2');
+    await tocar(find.text('Guardar'));
+    final hoy = DateTime.now();
+    expect(e.gastos.single.fecha, DateTime(hoy.year, hoy.month - 1, 15));
+    expect(find.textContaining('Comprado el 15 de'), findsOneWidget);
+
+    // Corregir la cantidad sin fecha no registra nada.
+    await tocar(find.text('Harina'));
+    await tester.enterText(find.widgetWithText(TextField, 'Cantidad que tienes'), '3');
+    await tocar(find.text('Guardar'));
+    expect(e.gastos, hasLength(1));
+    expect(e.despensa.single.cantidadBase, 3000);
+    expect(tester.takeException(), isNull);
   });
 
   for (final tam in const [Size(360, 740), Size(744, 1133), Size(1366, 900)]) {

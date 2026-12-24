@@ -44,6 +44,8 @@ jobs:
         # El sitio vive en https://<usuario>.github.io/<repositorio>/
         run: flutter build web --release --base-href "/${{ github.event.repository.name }}/"
 
+      - run: bash tool/revalidar_archivos.sh
+
       - uses: actions/upload-pages-artifact@v3
         with:
           path: app/build/web

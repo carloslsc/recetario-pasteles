@@ -88,7 +88,7 @@ void main() {
       await tester.tap(find.text('Dejar de compartir'));
       await tester.pumpAndSettle();
       expect(nube.llamadas, ['guardar recetas Pastel de prueba', 'compartir a', 'dejar a']);
-      await tester.pageBack();
+      await tester.tap(find.byType(BackButton));
       await tester.pumpAndSettle();
       expect(find.byType(IconoPorCompletar), findsNothing);
     });

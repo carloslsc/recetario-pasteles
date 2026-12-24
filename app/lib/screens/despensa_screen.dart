@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../core/texto.dart' show claveIngrediente;
 import '../core/unidades.dart';
 import '../logic/despensa.dart';
+import '../logic/gastos.dart' show Periodo;
 import '../models/despensa.dart';
 import '../state/estado_app.dart';
 import '../ui/comunes.dart';
@@ -41,9 +42,10 @@ class DespensaScreen extends StatelessWidget {
                   ListTile(
                     title: Text(items[i].nombre, style: const TextStyle(fontWeight: FontWeight.w600)),
                     subtitle: Text(
-                      items[i].precioPorUnidadBase == null
-                          ? 'Sin precio'
-                          : 'Precio aprox.: \$${_precioVisible(items[i])}',
+                      [
+                        items[i].precioPorUnidadBase == null ? 'Sin precio' : 'Precio aprox.: \$${_precioVisible(items[i])}',
+                        if (estado.ultimaCompra(items[i]) case final f?) 'Comprado el ${Periodo.dia.larga(f)}',
+                      ].join(' · '),
                       style: const TextStyle(fontSize: 12.5, color: Paleta.tenue),
                     ),
                     trailing: Text(
@@ -95,7 +97,8 @@ class DespensaScreen extends StatelessWidget {
     var nombre = item?.nombre ?? elegido!.nombre;
     var tipo = item?.tipo ?? tipoInicial!;
     var comprado = item == null;
-    String? error;
+    DateTime? fecha;
+    String? error, errorFecha;
     final esGrande = item != null && item.tipo != TipoUnidad.piezas;
     final cantidad = TextEditingController(
       text: item == null ? '' : (esGrande ? (item.cantidadBase / 1000).toString() : item.cantidadBase.toStringAsFixed(0)),
@@ -103,7 +106,9 @@ class DespensaScreen extends StatelessWidget {
     final precio = TextEditingController(
       text: item?.precioPorUnidadBase == null
           ? ''
-          : (item!.tipo == TipoUnidad.piezas ? item.precioPorUnidadBase!.toString() : (item.precioPorUnidadBase! * 1000).toStringAsFixed(0)),
+          : (item!.tipo == TipoUnidad.piezas
+              ? item.precioPorUnidadBase!.toString()
+              : (item.precioPorUnidadBase! * 1000).toStringAsFixed(0)),
     );
     await showDialog<void>(
       context: context,
@@ -116,71 +121,121 @@ class DespensaScreen extends StatelessWidget {
           title: Text(item == null ? 'Agregar a la despensa' : 'Editar ${item.nombre}'),
           content: SizedBox(
             width: 380,
-            child: Column(mainAxisSize: MainAxisSize.min, children: [
-              InkWell(
-                borderRadius: BorderRadius.circular(12),
-                onTap: () async {
-                  final otro = await _elegirIngrediente(c);
-                  if (otro == null) return;
-                  set(() {
-                    nombre = otro.nombre;
-                    if (!otro.tipos.contains(tipo)) tipo = otro.tipos.first;
-                    error = null;
-                  });
-                },
-                child: InputDecorator(
-                  decoration: InputDecoration(
-                    labelText: 'Ingrediente',
-                    suffixIcon: const Icon(Icons.search, semanticLabel: 'Cambiar ingrediente'),
-                    errorText: error,
-                    errorMaxLines: 3,
+            child: SingleChildScrollView(
+              child: Column(mainAxisSize: MainAxisSize.min, children: [
+                const SizedBox(height: 6),
+                InkWell(
+                  borderRadius: BorderRadius.circular(12),
+                  onTap: () async {
+                    final otro = await _elegirIngrediente(c);
+                    if (otro == null) return;
+                    set(() {
+                      nombre = otro.nombre;
+                      if (!otro.tipos.contains(tipo)) tipo = otro.tipos.first;
+                      error = null;
+                    });
+                  },
+                  child: InputDecorator(
+                    decoration: InputDecoration(
+                      labelText: 'Ingrediente',
+                      suffixIcon: const Icon(Icons.search, semanticLabel: 'Cambiar ingrediente'),
+                      errorText: error,
+                      errorMaxLines: 3,
+                    ),
+                    child: Text(nombre),
                   ),
-                  child: Text(nombre),
                 ),
-              ),
-              if (tipos.length > 1) ...[
+                if (tipos.length > 1) ...[
+                  const SizedBox(height: 12),
+                  SegmentedButton<TipoUnidad>(
+                    segments: [
+                      for (final t in tipos)
+                        ButtonSegment(
+                          value: t,
+                          label: Text(
+                              switch (t) { TipoUnidad.masa => 'Peso', TipoUnidad.volumen => 'Volumen', TipoUnidad.piezas => 'Piezas' }),
+                        ),
+                    ],
+                    selected: {tipo},
+                    showSelectedIcon: false,
+                    onSelectionChanged: (s) => set(() {
+                      tipo = s.first;
+                      error = null;
+                    }),
+                  ),
+                ],
                 const SizedBox(height: 12),
-                SegmentedButton<TipoUnidad>(
-                  segments: [
-                    for (final t in tipos)
-                      ButtonSegment(
-                        value: t,
-                        label: Text(switch (t) { TipoUnidad.masa => 'Peso', TipoUnidad.volumen => 'Volumen', TipoUnidad.piezas => 'Piezas' }),
-                      ),
-                  ],
-                  selected: {tipo},
-                  showSelectedIcon: false,
-                  onSelectionChanged: (s) => set(() {
-                    tipo = s.first;
-                    error = null;
+                TextField(
+                  controller: cantidad,
+                  keyboardType: const TextInputType.numberWithOptions(decimal: true),
+                  decoration: InputDecoration(labelText: 'Cantidad que tienes', suffixText: unidadGrande),
+                ),
+                const SizedBox(height: 12),
+                TextField(
+                  controller: precio,
+                  keyboardType: const TextInputType.numberWithOptions(decimal: true),
+                  decoration: InputDecoration(labelText: 'Precio aprox. (opcional)', prefixText: '\$ ', suffixText: 'por $unidadGrande'),
+                ),
+                // RN-GAS-01: corregir una cantidad no es un gasto; por eso se pregunta.
+                CheckboxListTile(
+                  value: comprado,
+                  onChanged: (v) => set(() {
+                    comprado = v!;
+                    errorFecha = null;
                   }),
+                  contentPadding: EdgeInsets.zero,
+                  controlAffinity: ListTileControlAffinity.leading,
+                  title: const Text('Lo compré hoy', style: TextStyle(fontSize: 14.5)),
+                  subtitle: !comprado
+                      ? null
+                      : Text(
+                          item == null ? 'Se suma a tus gastos.' : 'Se suma a tus gastos lo que aumentó.',
+                          style: const TextStyle(fontSize: 12.5, color: Paleta.tenue),
+                        ),
                 ),
-              ],
-              const SizedBox(height: 12),
-              TextField(
-                controller: cantidad,
-                keyboardType: const TextInputType.numberWithOptions(decimal: true),
-                decoration: InputDecoration(labelText: 'Cantidad que tienes', suffixText: unidadGrande),
-              ),
-              const SizedBox(height: 12),
-              TextField(
-                controller: precio,
-                keyboardType: const TextInputType.numberWithOptions(decimal: true),
-                decoration: InputDecoration(labelText: 'Precio aprox. (opcional)', prefixText: '\$ ', suffixText: 'por $unidadGrande'),
-              ),
-              // RN-GAS-01: corregir una cantidad no es un gasto; por eso se pregunta.
-              CheckboxListTile(
-                value: comprado,
-                onChanged: (v) => set(() => comprado = v!),
-                contentPadding: EdgeInsets.zero,
-                controlAffinity: ListTileControlAffinity.leading,
-                title: const Text('Lo compré hoy', style: TextStyle(fontSize: 14.5)),
-                subtitle: Text(
-                  item == null ? 'Se suma a tus gastos.' : 'Se suma a tus gastos lo que aumentó.',
-                  style: const TextStyle(fontSize: 12.5, color: Paleta.tenue),
-                ),
-              ),
-            ]),
+                if (!comprado)
+                  InkWell(
+                    borderRadius: BorderRadius.circular(12),
+                    onTap: () async {
+                      final hoy = DateTime.now();
+                      final f = await showDatePicker(
+                        context: c,
+                        initialDate: fecha ?? hoy,
+                        firstDate: DateTime(hoy.year - 5),
+                        lastDate: hoy,
+                        helpText: 'Fecha de compra',
+                        confirmText: 'Aceptar',
+                      );
+                      if (f != null && c.mounted) {
+                        set(() {
+                          fecha = f;
+                          errorFecha = null;
+                        });
+                      }
+                    },
+                    child: InputDecorator(
+                      isEmpty: fecha == null,
+                      decoration: InputDecoration(
+                        labelText: 'Fecha de compra (opcional)',
+                        helperText: fecha == null ? 'Sin fecha no se suma a tus gastos.' : 'Se suma a tus gastos de ese día.',
+                        errorText: errorFecha,
+                        errorMaxLines: 2,
+                        suffixIcon: fecha == null
+                            ? const Icon(Icons.event)
+                            : IconButton(
+                                tooltip: 'Quitar fecha',
+                                onPressed: () => set(() {
+                                  fecha = null;
+                                  errorFecha = null;
+                                }),
+                                icon: const Icon(Icons.close),
+                              ),
+                      ),
+                      child: fecha == null ? null : Text(Periodo.dia.larga(fecha!)),
+                    ),
+                  ),
+              ]),
+            ),
           ),
           actions: [
             if (item != null)
@@ -197,11 +252,18 @@ class DespensaScreen extends StatelessWidget {
                 final cant = leerCantidad(cantidad.text) ?? 0;
                 if (cant < 0) return;
                 final factor = tipo == TipoUnidad.piezas ? 1 : 1000;
+                // Una fecha sin cantidad nueva no se podría registrar: mejor avisar que perderla.
+                final mismo = item != null && item.tipo == tipo && claveIngrediente(item.nombre) == claveIngrediente(nombre);
+                if (!comprado && fecha != null && cant * factor <= (mismo ? item.cantidadBase : 0)) {
+                  return set(
+                      () => errorFecha = mismo ? 'Para registrar la compra, aumenta la cantidad.' : 'Escribe la cantidad que compraste.');
+                }
                 final pr = double.tryParse(precio.text.replaceAll(',', '.'));
                 final guardado = estado.guardarItemDespensa(
-                  ItemDespensa(nombre: nombre, tipo: tipo, cantidadBase: cant * factor, precioPorUnidadBase: pr == null ? null : pr / factor),
+                  ItemDespensa(
+                      nombre: nombre, tipo: tipo, cantidadBase: cant * factor, precioPorUnidadBase: pr == null ? null : pr / factor),
                   reemplaza: item,
-                  comprado: comprado,
+                  compradoEl: comprado ? DateTime.now() : fecha,
                 );
                 if (!guardado) return set(() => error = 'Ya está en tu despensa con esa medida. Edita ese en la lista.');
                 Navigator.pop(c);

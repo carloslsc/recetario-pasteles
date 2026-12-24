@@ -355,16 +355,16 @@ class EstadoApp extends ChangeNotifier {
 
   // ---------- Despensa ----------
   /// Devuelve false, sin guardar, si ese ingrediente ya está con la misma medida (RN-DES-05).
-  /// Con [comprado], lo que aumentó se registra como gasto de hoy (RN-GAS-01).
-  bool guardarItemDespensa(ItemDespensa item, {ItemDespensa? reemplaza, bool comprado = false}) {
+  /// Con [compradoEl], lo que aumentó se registra como gasto de esa fecha (RN-GAS-01).
+  bool guardarItemDespensa(ItemDespensa item, {ItemDespensa? reemplaza, DateTime? compradoEl}) {
     final clave = claveLinea(item.nombre, item.tipo);
     final esElMismo = reemplaza != null && claveLinea(reemplaza.nombre, reemplaza.tipo) == clave;
     if (!esElMismo && enDespensa(despensa, item.nombre, item.tipo) != null) return false;
     final aumento = item.cantidadBase - (esElMismo ? reemplaza.cantidadBase : 0);
-    if (comprado && aumento > 0) {
+    if (compradoEl != null && aumento > 0) {
       final precio = item.precioPorUnidadBase;
       gastos.add(Gasto(
-        fecha: DateTime.now(),
+        fecha: compradoEl,
         ingrediente: item.nombre,
         tipo: item.tipo,
         cantidadBase: aumento,
@@ -385,6 +385,16 @@ class EstadoApp extends ChangeNotifier {
   }
 
   // ---------- Gastos ----------
+  /// Fecha de la compra más reciente de ese ingrediente, si se registró.
+  DateTime? ultimaCompra(ItemDespensa d) {
+    final clave = claveLinea(d.nombre, d.tipo);
+    DateTime? ultima;
+    for (final g in gastos.where((g) => claveLinea(g.ingrediente, g.tipo) == clave)) {
+      if (ultima == null || g.fecha.isAfter(ultima)) ultima = g.fecha;
+    }
+    return ultima;
+  }
+
   /// Si la despensa no tenía precio para ese ingrediente, se queda con este (RN-GAS-02).
   void ponerCosto(Gasto g, double costo) {
     g.costo = costo;
