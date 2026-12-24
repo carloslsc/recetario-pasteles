@@ -53,6 +53,7 @@ Decidido: solo hay dominio (Hosting México), sin hosting; se usa Cloudflare Pag
 | P25 | **Sección de rellenos** | Que la receta separe los ingredientes del relleno en su propia sección. Al escanear, si la hoja trae un título como «Relleno», lo que sigue va ahí, por confirmar en la revisión (RN-ESC-04). Compras sigue sumando todo. Por definir: si también se separan glaseado y decoración, y los pasos | Decisión del dueño; revisar si requiere SQL |
 | P26 | **Precios por tamaño de pastel** | Cada pastel puede tener varios tamaños (por ejemplo chico, mediano y grande, o por porciones o molde), cada uno con su precio; se muestran en la vista del cliente y en el catálogo | Decisión del dueño (qué tamaños) + SQL |
 | P27 | **Receta según el tamaño** | Apartado extra al crear una receta para elegir, según el tamaño, qué receta o cantidades se usan; Compras y gastos calculan con la del tamaño elegido. Por definir: si cada tamaño tiene sus propias cantidades o se eligen recetas ya guardadas | Decisión del dueño, después de P26 |
+| P28 | **Logo en la pestaña (web)** | El logo guardado en Ajustes como icono de la pestaña del navegador, con el nombre de la empresa como título; en el recetario, la página del cliente y el catálogo. Sin logo, queda el icono actual | — |
 | P12 | **Modelo 3D desde fotos** | Propuesta: Edge Function + API de pago por modelo; alternativa gratis: app de fotogrametría y subir el GLB | Decisión del dueño |
 | P11 | **Modelo 3D desde video** | Servidor con GPU (RN-3D-04, RN-3D-08) | Presupuesto |
 
