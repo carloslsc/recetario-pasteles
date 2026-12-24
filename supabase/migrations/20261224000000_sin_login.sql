@@ -1,3 +1,4 @@
+-- SUSTITUIDA por 20261225000000_clientes.sql, que vuelve a cerrar el acceso. No ejecutar de nuevo.
 -- Uso personal sin inicio de sesión (RN-SEG-01).
 -- Pegar completo en Supabase → SQL Editor → Run. Se puede ejecutar más de una vez.
 -- OJO: cualquiera que tenga el enlace de la app podrá ver, cambiar y borrar los datos.

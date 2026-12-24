@@ -37,6 +37,11 @@ List<Problema> validarReceta(Receta r, {Iterable<Receta> existentes = const []})
   }
   if (r.costoAprox != null && r.costoAprox! < 0) p.add(Problema('costoAprox', 'El costo no puede ser negativo.'));
 
+  if (r.precio != null && r.precio! < 0) p.add(Problema('precio', 'El precio no puede ser negativo.'));
+  if (r.descripcionCliente.length > 600) {
+    p.add(Problema('descripcionCliente', 'La descripción no puede tener más de 600 caracteres.'));
+  }
+
   if (r.ingredientes.isEmpty) p.add(Problema('ingredientes', 'Agrega al menos un ingrediente.'));
   for (var i = 0; i < r.ingredientes.length; i++) {
     final ing = r.ingredientes[i];

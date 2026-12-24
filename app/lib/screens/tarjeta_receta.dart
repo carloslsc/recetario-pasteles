@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../core/texto.dart';
+import '../logic/cliente.dart';
 import '../models/receta.dart';
 import '../state/estado_app.dart';
 import '../ui/comunes.dart';
@@ -12,6 +13,42 @@ void abrirReceta(BuildContext context, String id) =>
 
 String resumenReceta(Receta r) =>
     [formatearMinutos(r.tiempoTotalMin), '${r.porciones} porciones', r.dificultad.etiqueta].join(' · ');
+
+/// Foto del pastel; sin foto (o si no carga), la ilustración.
+class PortadaReceta extends StatelessWidget {
+  const PortadaReceta({super.key, required this.receta, this.tam = 56});
+  final Receta receta;
+  final double tam;
+
+  @override
+  Widget build(BuildContext context) {
+    final dibujo = IlustracionPastel(receta: receta, tam: tam);
+    final nube = EstadoScope.of(context).nube;
+    return nube == null || receta.imagen == null
+        ? dibujo
+        : Image.network(nube.urlFoto(receta.imagen!),
+            fit: BoxFit.cover, semanticLabel: 'Foto de ${receta.nombre}', errorBuilder: (_, __, ___) => dibujo);
+  }
+}
+
+/// Icono de que faltan datos para el cliente (RN-CLI-01).
+class IconoPorCompletar extends StatelessWidget {
+  const IconoPorCompletar({super.key, required this.receta});
+  final Receta receta;
+
+  @override
+  Widget build(BuildContext context) {
+    final texto = 'Falta ${faltaParaCliente(receta).join(' y ')}';
+    return Tooltip(
+      message: texto,
+      child: Container(
+        padding: const EdgeInsets.all(4),
+        decoration: const BoxDecoration(color: Paleta.ambarClaro, shape: BoxShape.circle),
+        child: Icon(Icons.edit_note, color: Paleta.ambar, size: 20, semanticLabel: texto),
+      ),
+    );
+  }
+}
 
 /// Fila de receta para listas en teléfono.
 class FilaReceta extends StatelessWidget {
@@ -32,7 +69,7 @@ class FilaReceta extends StatelessWidget {
           child: Row(children: [
             ClipRRect(
               borderRadius: BorderRadius.circular(12),
-              child: SizedBox(width: 76, height: 76, child: IlustracionPastel(receta: receta)),
+              child: SizedBox(width: 76, height: 76, child: PortadaReceta(receta: receta)),
             ),
             const SizedBox(width: 14),
             Expanded(
@@ -49,6 +86,7 @@ class FilaReceta extends StatelessWidget {
                 if (extra != null) ...[const SizedBox(height: 6), extra!],
               ]),
             ),
+            if (faltaParaCliente(receta).isNotEmpty) IconoPorCompletar(receta: receta),
           ]),
         ),
       ),
@@ -74,7 +112,8 @@ class TarjetaReceta extends StatelessWidget {
           SizedBox(
             height: 140,
             child: Stack(fit: StackFit.expand, children: [
-              IlustracionPastel(receta: receta, tam: 96),
+              PortadaReceta(receta: receta, tam: 96),
+              if (faltaParaCliente(receta).isNotEmpty) Positioned(bottom: 8, right: 8, child: IconoPorCompletar(receta: receta)),
               if (con3d) const Positioned(top: 10, right: 10, child: Etiqueta.verde('Modelo 3D')),
               if (receta.favorita)
                 const Positioned(top: 8, left: 8, child: Icon(Icons.favorite, color: Paleta.acento, size: 22, semanticLabel: 'Favorita')),

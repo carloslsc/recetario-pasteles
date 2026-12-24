@@ -1,0 +1,46 @@
+<!DOCTYPE html>
+<html lang="es-MX">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex">
+  <meta name="referrer" content="no-referrer">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'unsafe-inline'; img-src 'self' https://upkmmndnnjavkdqcpltw.supabase.co; connect-src https://upkmmndnnjavkdqcpltw.supabase.co; base-uri 'none'; form-action 'none'">
+  <title>Pastel</title>
+  <link rel="icon" type="image/png" href="favicon.png">
+  <style>
+    * { box-sizing: border-box; margin: 0; }
+    body { background: #fbf7f4; color: #2a1e1a; font: 17px/1.55 system-ui, sans-serif; min-height: 100vh; }
+    main { max-width: 640px; margin: 0 auto; background: #fff; min-height: 100vh; }
+    #foto { display: block; width: 100%; aspect-ratio: 4 / 3; object-fit: cover; background: #f3ece7; }
+    .texto { padding: 28px 24px 40px; }
+    h1 { font-size: clamp(28px, 7vw, 38px); line-height: 1.15; overflow-wrap: anywhere; }
+    #precio { color: #9c1249; font-size: 24px; font-weight: 700; margin-top: 10px; }
+    #descripcion { margin-top: 18px; white-space: pre-line; overflow-wrap: anywhere; }
+    h2 { font-size: 16px; margin-top: 28px; }
+    ul { list-style: none; padding: 0; display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+    li { background: #fff1d6; color: #7a4f00; border-radius: 8px; padding: 4px 12px; font-weight: 600; font-size: 15px; }
+    .nota { color: #6b5a52; font-size: 15px; margin-top: 10px; }
+    #aviso { padding: 80px 24px; text-align: center; color: #6b5a52; }
+    [hidden] { display: none !important; }
+    @media (min-width: 700px) { body { padding: 32px 0; } main { min-height: 0; border-radius: 20px; overflow: hidden; border: 1px solid #eadfd8; } }
+  </style>
+</head>
+<body>
+  <main>
+    <p id="aviso" role="status">Cargando…</p>
+    <article id="pastel" hidden>
+      <img id="foto" alt="" hidden>
+      <div class="texto">
+        <h1 id="nombre"></h1>
+        <p id="precio" hidden></p>
+        <p id="descripcion"></p>
+        <h2>Alérgenos</h2>
+        <ul id="alergenos"></ul>
+        <p class="nota" id="nota"></p>
+      </div>
+    </article>
+  </main>
+  <script src="cliente.js"></script>
+</body>
+</html>

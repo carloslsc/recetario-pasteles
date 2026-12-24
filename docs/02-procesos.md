@@ -28,6 +28,7 @@ Tomar/elegir fotos (1–5) → Leer receta → Comprobar y editar → Guardar �
 2. «Leer receta» pasa las páginas a `ServicioEscaneo.procesar()`. ✅ web
    - `ServicioEscaneoOcr`: limpia la foto, lee el texto en el navegador y arma la receta con **confianza por
      campo** (RN-ESC-05, RN-ESC-08, RN-ESC-09, RN-ESC-10).
+   - De un PDF se leen sus páginas como imágenes (RN-ESC-12).
    - Si no hay texto legible, avisa y conserva las fotos. En Android/iOS todavía no está disponible 🔜.
 3. **Comprobar y editar** (`RecetaEditorScreen`, modo `revisarEscaneo`): ✅
    - Aviso con el número de campos por revisar; los dudosos (confianza < 0.8) en amarillo con el texto leído
@@ -101,10 +102,24 @@ Elegir archivo → Relacionar columnas → Comprobar y editar → Importar
 2. `Visor3DScreen` con `model-viewer`: girar, acercar, rotación automática y realidad aumentada en
    equipos compatibles. Muestra diámetro, altura y tamaño del archivo. ✅
 
+## P-SES · Iniciar y cerrar sesión
+
+1. Al abrir la app sin sesión se pide correo y contraseña (RN-SEG-01, RN-SEG-02). ✅
+2. La sesión se recuerda: solo se entra una vez en cada dispositivo. ✅
+3. Menú ⋮ de Inicio → «Cambiar contraseña» (RN-SEG-03) o «Cerrar sesión» (RN-NUB-02). ✅
+
+## P-CLI · Compartir un pastel con un cliente
+
+1. En el editor, sección «Para el cliente»: descripción, precio y foto. Se pueden dejar para después (RN-CLI-01). ✅
+2. En el catálogo, un icono ámbar señala las recetas sin descripción o precio. ✅
+3. Detalle → «Compartir»: si falta algo pide completarlo; si no, muestra el enlace para copiarlo o verlo. ✅
+4. El cliente abre `cliente.html#<clave>` sin cuenta y solo ve lo permitido (RN-CLI-02). ✅
+5. «Dejar de compartir» o borrar la receta desactiva el enlace (RN-CLI-03). ✅
+6. Mostrar el modelo 3D, el logo y el nombre de la empresa 🔜.
+
 ## P-DATOS · Datos
 
-- Recetas, despensa y compras se guardan en Supabase (RN-NUB). La app abre directo, sin iniciar sesión
-  (RN-SEG-01). Si no se pueden cargar, ofrece reintentar.
+- Recetas, despensa y compras se guardan en Supabase, por usuario (RN-NUB). Si no se pueden cargar, ofrece reintentar.
 - `supabase/semilla_receta.sql` agrega una sola receta de ejemplo.
 - Los datos de ejemplo de `datos_ejemplo.dart` solo se usan en pruebas (`EstadoApp` sin nube).
 - Lo guardado en el navegador por la v0.1 (clave `recetario.v1`) no se sube ni se borra.

@@ -348,6 +348,7 @@ IngredienteReceta? _leerIngrediente(LineaLeida l, String? parte, List<String> ne
       seguras = false;
     }
   }
+  if (cantidad != null && _cantidadRara(cantidad, unidad ?? Unidad.pza)) seguras = false;
   if (palabras.isNotEmpty && (palabras.first == 'de' || palabras.first == 'del')) palabras.removeAt(0);
   var nombre = palabras.join(' ');
   if (nombre == 'al') {
@@ -364,6 +365,14 @@ IngredienteReceta? _leerIngrediente(LineaLeida l, String? parte, List<String> ne
     textoOriginal: original,
     confianza: cantidad == null || cantidad <= 0 ? 0.3 : (seguras ? 0.9 : 0.6),
   );
+}
+
+/// «41 piezas» o «1/33 taza»: posible, pero casi siempre es un número mal leído (RN-ESC-13).
+bool _cantidadRara(double c, Unidad u) {
+  if (u.tipo == TipoUnidad.masa || u == Unidad.ml || u == Unidad.l) return c > 5000;
+  final resto = c - c.floor();
+  const comunes = [0.0, 1 / 8, 1 / 4, 1 / 3, 1 / 2, 2 / 3, 3 / 4];
+  return c > 20 || !comunes.any((f) => (resto - f).abs() < 0.01);
 }
 
 /// Une los renglones de un mismo paso. Un paso termina en punto o en un renglón claramente corto.

@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:image_picker/image_picker.dart';
 
 import '../core/texto.dart' show leerMinutos;
 import '../core/unidades.dart';
@@ -7,6 +8,7 @@ import '../models/receta.dart';
 import '../state/estado_app.dart';
 import '../ui/comunes.dart';
 import '../ui/tema.dart';
+import 'tarjeta_receta.dart' show PortadaReceta;
 
 enum ModoEditor { nueva, editar, revisarEscaneo, revisarImportacion }
 
@@ -35,7 +37,7 @@ class _RecetaEditorScreenState extends State<RecetaEditorScreen> {
   late Receta w;
   late ModoEditor modo;
   List<Problema> problemas = [];
-  bool intentoGuardar = false;
+  bool intentoGuardar = false, subiendoFoto = false;
 
   @override
   void initState() {
@@ -85,6 +87,50 @@ class _RecetaEditorScreenState extends State<RecetaEditorScreen> {
     Navigator.of(context).pop(w.id);
     mensajero.showSnackBar(SnackBar(content: Text(modo == ModoEditor.editar ? 'Cambios guardados.' : 'Receta "${w.nombre}" guardada.')));
   }
+
+  Future<void> _elegirFoto() async {
+    final nube = EstadoScope.of(context).nube!;
+    try {
+      // Al reducirla también se quitan los datos ocultos de la foto (lugar, fecha).
+      final foto = await ImagePicker().pickImage(source: ImageSource.gallery, maxWidth: 1600, imageQuality: 85);
+      if (foto == null || !mounted) return;
+      setState(() => subiendoFoto = true);
+      final ruta = await nube.subirFoto(await foto.readAsBytes());
+      if (mounted) setState(() => w.imagen = ruta);
+    } on FormatException {
+      if (mounted) mostrarMensaje(context, 'Usa una foto JPG, PNG o WebP.');
+    } catch (_) {
+      if (mounted) mostrarMensaje(context, 'No se pudo subir la foto. Revisa tu conexión y que pese menos de 5 MB.');
+    } finally {
+      if (mounted) setState(() => subiendoFoto = false);
+    }
+  }
+
+  Widget _paraCliente() => Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+        Text('Para el cliente', style: titulo(18)),
+        const SizedBox(height: 4),
+        const Text('Es lo que se ve al compartir. Puedes completarlo después.', style: TextStyle(fontSize: 13, color: Paleta.tenue)),
+        const SizedBox(height: 10),
+        _texto('Descripción para el cliente', 'descripcionCliente', w.descripcionCliente, (v) => w.descripcionCliente = v,
+            lineas: 3, hint: 'Ej. Panqué suave de limón con blueberries y glaseado.'),
+        const SizedBox(height: 12),
+        _texto('Precio al cliente (1 pastel)', 'precio',
+            w.precio == null ? '' : (w.precio! % 1 == 0 ? '${w.precio!.toInt()}' : '${w.precio}'),
+            (v) => w.precio = double.tryParse(v.replaceAll(RegExp(r'[^0-9.]'), '')), sufijo: '\$', teclado: TextInputType.number),
+        if (EstadoScope.of(context).nube != null) ...[
+          const SizedBox(height: 12),
+          Wrap(spacing: 12, runSpacing: 8, crossAxisAlignment: WrapCrossAlignment.center, children: [
+            if (w.imagen != null)
+              ClipRRect(borderRadius: BorderRadius.circular(12), child: SizedBox(width: 120, height: 90, child: PortadaReceta(receta: w))),
+            OutlinedButton.icon(
+              onPressed: subiendoFoto ? null : _elegirFoto,
+              icon: const Icon(Icons.add_photo_alternate_outlined),
+              label: Text(subiendoFoto ? 'Subiendo…' : (w.imagen == null ? 'Agregar foto del pastel' : 'Cambiar foto')),
+            ),
+            if (w.imagen != null) TextButton(onPressed: () => setState(() => w.imagen = null), child: const Text('Quitar')),
+          ]),
+        ],
+      ]);
 
   InputDecoration _deco(String label, String campo, {String? hint, String? sufijo}) {
     final rev = _revisar(campo);
@@ -141,7 +187,7 @@ class _RecetaEditorScreenState extends State<RecetaEditorScreen> {
               const SizedBox(width: 10),
               Expanded(
                 child: FilledButton(
-                  onPressed: _guardar,
+                  onPressed: subiendoFoto ? null : _guardar,
                   child: Text(switch (modo) {
                     ModoEditor.revisarEscaneo => 'Guardar receta',
                     ModoEditor.revisarImportacion => 'Aplicar cambios',
@@ -290,6 +336,8 @@ class _RecetaEditorScreenState extends State<RecetaEditorScreen> {
               icon: const Icon(Icons.add),
               label: const Text('Agregar paso'),
             ),
+            const SizedBox(height: 24),
+            _paraCliente(),
             const SizedBox(height: 24),
             _texto('Notas', 'notas', w.notas, (v) => w.notas = v, lineas: 3, hint: 'Consejos, variaciones, dónde la encontraste…'),
           ]),

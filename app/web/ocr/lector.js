@@ -55,6 +55,33 @@
     return lienzo;
   }
 
+  // Dibuja cada página del PDF como imagen JPEG (RN-ESC-12). El archivo no sale del dispositivo.
+  window.recetarioPdfAImagenes = async function (bytes, maximo) {
+    const pdfjs = await import(base + 'pdf.min.mjs');
+    pdfjs.GlobalWorkerOptions.workerSrc = base + 'pdf.worker.min.mjs';
+    // Copia: pdf.js se queda con el arreglo que recibe.
+    const tarea = pdfjs.getDocument({ data: new Uint8Array(bytes), isEvalSupported: false });
+    try {
+      const pdf = await tarea.promise;
+      const paginas = [];
+      for (let n = 1; n <= Math.min(pdf.numPages, maximo); n++) {
+        const pagina = await pdf.getPage(n);
+        const t = pagina.getViewport({ scale: 1 });
+        const escala = Math.min(1600 / Math.min(t.width, t.height), 3200 / Math.max(t.width, t.height));
+        const viewport = pagina.getViewport({ scale: escala });
+        const lienzo = document.createElement('canvas');
+        lienzo.width = Math.round(viewport.width);
+        lienzo.height = Math.round(viewport.height);
+        await pagina.render({ canvasContext: lienzo.getContext('2d'), viewport, background: 'white' }).promise;
+        const blob = await new Promise((ok) => lienzo.toBlob(ok, 'image/jpeg', 0.92));
+        paginas.push(new Uint8Array(await blob.arrayBuffer()));
+      }
+      return { paginas, total: pdf.numPages };
+    } finally {
+      await tarea.destroy();
+    }
+  };
+
   // Devuelve JSON: páginas → líneas → palabras { t: texto, c: confianza 0–100 }.
   window.recetarioLeerPaginas = async function (paginas) {
     await cargarTesseract();

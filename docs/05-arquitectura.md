@@ -45,6 +45,8 @@ No hay API propia en Node.js: la app usa la API REST que genera Supabase, median
 | Servicio | Estado |
 |---|---|
 | `RepositorioNube` → `RepositorioSupabase` | ✅ recetas, despensa y compras |
+| `ServicioSesion` → `ServicioSesionSupabase` | ✅ correo y contraseña |
+| `web/cliente.html` + `cliente.js` → `receta_compartida()` | ✅ página de solo lectura para clientes, sin Flutter |
 | `ServicioEscaneoOcr` → `web/ocr/lector.js` | ✅ OCR en el navegador · 🔜 ML Kit en Android/iOS · opcional: Edge Function con Claude (la clave solo vive ahí) |
 | `crearUrlLocal` (blob) para modelos | 🔜 Supabase Storage |
 | Video → modelo «pendiente» | 🔜 trabajo en el worker 3D |
@@ -59,4 +61,5 @@ No hay API propia en Node.js: la app usa la API REST que genera Supabase, median
 
 - **Frontend**: `.github/workflows/web.yml` → pruebas → `flutter build web --base-href /<repo>/` → GitHub Pages.
 - **Base de datos**: pegar la migración en Supabase → SQL Editor, **antes** de publicar la app que la usa.
+- **Cloudflare Pages** (⏳): `.github/workflows/cloudflare.yml`, con `web/_headers`. Se activa con la variable `CLOUDFLARE_PROYECTO`.
 - Worker 3D: fuera de GitHub Pages (ver [07-roadmap.md](07-roadmap.md)).

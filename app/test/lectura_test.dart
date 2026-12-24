@@ -99,6 +99,11 @@ y reservar.
     expect(r.notas, contains('Y pon 4'));
   });
 
+  test('cantidades raras quedan por revisar (RN-ESC-13)', () {
+    final r = interpretarReceta([lineas('Flan\nIngredientes\nHuevos 41 piezas\nLeche 1/33 taza\nHarina 2 1/2 tazas\nAzúcar 300 g')], id: 'x');
+    expect(r.ingredientes.map((i) => i.confianza < umbralConfianza), [true, true, false, false]);
+  });
+
   test('sin texto legible avisa', () {
     expect(() => interpretarReceta([[]], id: 'x'), throwsA(isA<LecturaVacia>()));
   });

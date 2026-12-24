@@ -70,6 +70,8 @@ Estado: ✅ implementada en la versión preliminar · 🔜 pendiente (requiere b
 | RN-ESC-09 | Los errores de lectura se corrigen con un vocabulario de repostería («Acette» → «Aceite»). Un ingrediente con palabras adivinadas o desconocidas queda **por revisar**. Alérgenos sugeridos según ingredientes, siempre por confirmar. | ✅ | `lectura_receta.dart` |
 | RN-ESC-10 | Los ingredientes «c/n» (cantidad necesaria) no llevan número: van a las **notas**. Lo ilegible también, como «Texto poco claro». | ✅ | `lectura_receta.dart` |
 | RN-ESC-11 | Si el número no concuerda con la unidad («4 cucharadita», «1 tazas»), el ingrediente queda **por revisar**: el lector confunde 1 con 4. | ✅ | `lectura_receta.dart` |
+| RN-ESC-12 | Se acepta PDF: cada página se dibuja como imagen en el dispositivo y cuenta para el máximo de 5. | ✅ web | `lector.js`, `escanear_screen.dart` |
+| RN-ESC-13 | Cantidades poco creíbles (más de 20 piezas, tazas o cucharadas; fracciones como 1/33) quedan **por revisar**. | ✅ | `lectura_receta.dart` |
 
 ## RN-IMP · Importación desde hojas
 
@@ -124,15 +126,26 @@ Estado: ✅ implementada en la versión preliminar · 🔜 pendiente (requiere b
 
 | ID | Regla | Estado | Dónde |
 |---|---|---|---|
-| RN-SEG-01 | Uso personal **sin inicio de sesión**: todos los dispositivos comparten los mismos datos. Riesgo aceptado por el dueño (dic 2026): quien tenga el enlace puede ver, cambiar y borrar. La base solo abre las filas del dueño. | ✅ | `20261224000000_sin_login.sql`, `main.dart` |
-| RN-SEG-02 | *Retirada:* cuentas creadas por el administrador. | — | |
+| RN-SEG-01 | Cada usuario solo ve y modifica sus datos. Sin sesión no hay acceso. Lo garantiza la base de datos (Row Level Security), no la app. | ✅ | `supabase/migrations/`, `RaizApp` |
+| RN-SEG-02 | Las cuentas las crea el administrador en Supabase; la app no ofrece registro. | ✅ | `sesion_screen.dart` |
+| RN-SEG-03 | Contraseña nueva de al menos 10 caracteres; al cambiarla se cierran las sesiones de los demás dispositivos. | ✅ | `cambiarContrasena` |
+| RN-SEG-04 | El servidor envía encabezados de seguridad (CSP, HSTS, sin marcos). Requiere Cloudflare; GitHub Pages no los admite. | ⏳ cuenta | `app/web/_headers` |
+
+## RN-CLI · Compartir con clientes
+
+| ID | Regla | Estado | Dónde |
+|---|---|---|---|
+| RN-CLI-01 | Descripción para el cliente (máx. 600) y precio **no son obligatorios al guardar**. Si faltan, el catálogo muestra un icono; para compartir sí se piden. | ✅ | `faltaParaCliente`, `IconoPorCompletar` |
+| RN-CLI-02 | El cliente ve **solo** nombre, foto, descripción, precio y alérgenos. Nunca ingredientes, pasos, notas ni costo: la base no se los entrega. | ✅ | `receta_compartida()` |
+| RN-CLI-03 | Cada enlace lleva una clave aleatoria (UUID) después de «#». Solo da lectura de esa receta y se puede desactivar. | ✅ | `compartidos`, `enlaceCliente` |
+| RN-CLI-04 | Fotos: JPG, PNG o WebP, máx. 5 MB, reducidas a 1600 px y sin datos ocultos. Son visibles para quien tenga su dirección exacta, aun después de dejar de compartir. | ✅ | bucket `fotos` |
 
 ## RN-NUB · Guardado en la nube
 
 | ID | Regla | Estado | Dónde |
 |---|---|---|---|
 | RN-NUB-01 | Cada cambio se envía al momento y solo se envía lo que cambió. Si se edita lo mismo en dos equipos, gana el último guardado. | ✅ | `EstadoApp._guardarNube` |
-| RN-NUB-02 | Si un cambio no se pudo guardar se avisa en cualquier pantalla, con «Reintentar». | ✅ | `RecetarioApp` |
+| RN-NUB-02 | Si un cambio no se pudo guardar se avisa en cualquier pantalla, con «Reintentar». Cerrar sesión con cambios pendientes pide confirmación. | ✅ | `RecetarioApp` |
 | RN-NUB-03 | Las reglas que bloquean (RN-REC-01, 03, 04, 06, 09) también se validan en la base de datos. | ✅ | `supabase/migrations/` |
 
 ## RN-UI · Interfaz

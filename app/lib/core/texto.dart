@@ -54,6 +54,13 @@ String formatearDinero(double v) {
   return '\$$b';
 }
 
+/// 350 → "$350", 350.5 → "$350.50".
+String formatearPrecio(double v) {
+  final centavos = (v * 100).round();
+  final entero = formatearDinero((centavos ~/ 100).toDouble());
+  return centavos % 100 == 0 ? entero : '$entero.${(centavos % 100).toString().padLeft(2, '0')}';
+}
+
 /// 80 → "1 h 20 min", 45 → "45 min".
 String formatearMinutos(int? min) {
   if (min == null || min <= 0) return '—';

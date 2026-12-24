@@ -16,11 +16,13 @@ import '../services/repositorio_nube.dart';
 /// Con [nube] (la app publicada) carga y guarda en Supabase solo lo que cambió (RN-NUB-01).
 /// Sin [nube] (pruebas) usa el almacenamiento local y los datos de ejemplo.
 class EstadoApp extends ChangeNotifier {
-  EstadoApp({this.nube});
+  EstadoApp({this.nube, this.alCerrarSesion, this.alCambiarContrasena});
 
   static const _clave = 'recetario.v1';
 
   final RepositorioNube? nube;
+  final Future<void> Function()? alCerrarSesion;
+  final Future<String?> Function(String nueva)? alCambiarContrasena;
 
   List<Receta> recetas = [];
   List<ItemDespensa> despensa = [];

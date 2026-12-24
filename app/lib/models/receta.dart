@@ -84,6 +84,9 @@ class Receta {
     this.favorita = false,
     DateTime? creadaEn,
     this.modelo3dId,
+    this.descripcionCliente = '',
+    this.precio,
+    this.imagen,
     this.camposPorRevisar = const {},
   })  : alergenos = alergenos ?? [],
         ingredientes = ingredientes ?? [],
@@ -111,6 +114,13 @@ class Receta {
   DateTime creadaEn;
   String? modelo3dId;
 
+  /// Lo que ve el cliente al compartir (RN-CLI-01, RN-CLI-02).
+  String descripcionCliente;
+  double? precio;
+
+  /// Ruta de la foto del pastel en Supabase Storage (RN-CLI-04).
+  String? imagen;
+
   /// Campos que el escáner o la importación marcaron con baja confianza.
   /// Solo vive durante la revisión; no se guarda.
   Set<String> camposPorRevisar;
@@ -134,6 +144,9 @@ class Receta {
         favorita: favorita,
         creadaEn: creadaEn,
         modelo3dId: modelo3dId,
+        descripcionCliente: descripcionCliente,
+        precio: precio,
+        imagen: imagen,
         camposPorRevisar: {...camposPorRevisar},
       );
 
@@ -156,6 +169,9 @@ class Receta {
         'favorita': favorita,
         'creadaEn': creadaEn.toIso8601String(),
         'modelo3dId': modelo3dId,
+        'descripcionCliente': descripcionCliente,
+        'precio': precio,
+        'imagen': imagen,
       };
 
   factory Receta.fromJson(Map<String, dynamic> j) => Receta(
@@ -179,5 +195,8 @@ class Receta {
         favorita: j['favorita'] as bool? ?? false,
         creadaEn: DateTime.tryParse(j['creadaEn'] as String? ?? ''),
         modelo3dId: j['modelo3dId'] as String?,
+        descripcionCliente: j['descripcionCliente'] as String? ?? '',
+        precio: (j['precio'] as num?)?.toDouble(),
+        imagen: j['imagen'] as String?,
       );
 }

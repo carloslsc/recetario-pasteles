@@ -5,6 +5,7 @@ import '../state/estado_app.dart';
 import '../ui/comunes.dart';
 import '../ui/tema.dart';
 import 'receta_editor_screen.dart';
+import 'sesion_screen.dart' show cambiarContrasena;
 import 'shell.dart';
 import 'tarjeta_receta.dart';
 
@@ -48,7 +49,7 @@ class _InicioScreenState extends State<InicioScreen> {
                   Text('Mis recetas', style: titulo(movil ? 28 : 34)),
                 ]),
               ),
-              if (estado.nube == null) PopupMenuButton<String>(
+              PopupMenuButton<String>(
                 tooltip: 'Más opciones',
                 onSelected: (v) async {
                   if (v == 'reset' &&
@@ -56,9 +57,21 @@ class _InicioScreenState extends State<InicioScreen> {
                           si: 'Restablecer')) {
                     await estado.restablecerEjemplo();
                   }
+                  if (v == 'contrasena' && context.mounted) await cambiarContrasena(context, estado.alCambiarContrasena!);
+                  // RN-NUB-02: no perder cambios pendientes al salir.
+                  if (v == 'salir' &&
+                      (!estado.hayCambiosSinGuardar ||
+                          (context.mounted &&
+                              await confirmar(context, 'Cerrar sesión', 'Hay cambios que aún no se guardan en la nube y se perderán.',
+                                  si: 'Salir y perderlos')))) {
+                    await estado.alCerrarSesion?.call();
+                  }
                 },
                 itemBuilder: (_) => [
-                  const PopupMenuItem(value: 'reset', child: Text('Restablecer datos de ejemplo')),
+                  if (estado.nube == null) const PopupMenuItem(value: 'reset', child: Text('Restablecer datos de ejemplo')),
+                  if (estado.alCambiarContrasena != null)
+                    const PopupMenuItem(value: 'contrasena', child: Text('Cambiar contraseña')),
+                  if (estado.alCerrarSesion != null) const PopupMenuItem(value: 'salir', child: Text('Cerrar sesión')),
                 ],
               ),
             ]),

@@ -2,12 +2,15 @@ import 'package:flutter/material.dart';
 
 import '../core/texto.dart';
 import '../core/unidades.dart';
+import '../logic/cliente.dart';
 import '../models/receta.dart';
 import '../state/estado_app.dart';
 import '../ui/comunes.dart';
 import '../ui/tema.dart';
+import 'compartir_dialogo.dart';
 import 'receta_editor_screen.dart';
 import 'shell.dart';
+import 'tarjeta_receta.dart' show PortadaReceta;
 import 'visor3d_screen.dart';
 
 class RecetaDetalleScreen extends StatefulWidget {
@@ -40,7 +43,7 @@ class _RecetaDetalleScreenState extends State<RecetaDetalleScreen> {
       child: SizedBox(
         height: dosColumnas ? 300 : 220,
         child: Stack(fit: StackFit.expand, children: [
-          IlustracionPastel(receta: r, tam: 150),
+          PortadaReceta(receta: r, tam: 150),
           Positioned(
             right: 14,
             bottom: 14,
@@ -91,6 +94,19 @@ class _RecetaDetalleScreenState extends State<RecetaDetalleScreen> {
         if (r.alergenos.isEmpty) const Text('ninguno registrado', style: TextStyle(fontSize: 13)),
         for (final a in r.alergenos) Etiqueta.ambar(a),
       ]),
+      const SizedBox(height: 16),
+      if (faltaParaCliente(r).isNotEmpty)
+        Aviso(
+          tipo: 'ambar',
+          icono: Icons.edit_note,
+          texto: 'Para compartirla con clientes falta ${faltaParaCliente(r).join(' y ')}.',
+          accion: TextButton(
+            onPressed: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => RecetaEditorScreen(receta: r))),
+            child: const Text('Completar'),
+          ),
+        ),
+      if (r.precio != null) Text('Precio al cliente: ${formatearPrecio(r.precio!)}', style: const TextStyle(fontWeight: FontWeight.w600)),
+      if (r.descripcionCliente.isNotEmpty) ...[const SizedBox(height: 4), Text(r.descripcionCliente)],
     ]);
 
     final ingredientes = Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
@@ -152,6 +168,12 @@ class _RecetaDetalleScreenState extends State<RecetaDetalleScreen> {
       appBar: AppBar(
         title: Text(dosColumnas ? '' : r.nombre, overflow: TextOverflow.ellipsis),
         actions: [
+          if (estado.nube != null)
+            IconButton(
+              tooltip: 'Compartir con un cliente',
+              onPressed: () => compartirReceta(context, r),
+              icon: const Icon(Icons.share_outlined),
+            ),
           IconButton(
             tooltip: r.favorita ? 'Quitar de favoritas' : 'Agregar a favoritas',
             onPressed: () => estado.alternarFavorita(r.id),

@@ -19,13 +19,14 @@ En el orden recomendado. Al empezar uno, escribir antes sus reglas en `03` y su 
 | # | Pendiente | Qué incluye | Depende de |
 |---|---|---|---|
 | P1 | **Descargar copia** | Archivo con recetas, despensa y compras; opción para restaurarlo | — |
-| P2 | **Proteger la edición** | Hoy no hay login (RN-SEG-01): un cliente con el enlace podría borrar recetas. Los clientes solo deben ver lo compartido | Decisión del dueño |
-| P3 | **Guardar imágenes** | Fotos de la receta y del pastel en Supabase Storage (RN-ESC-06) | SQL de Storage |
+| P2 | **Proteger la edición** (✅ Login una vez por dispositivo) | Hoy no hay login (RN-SEG-01): un cliente con el enlace podría borrar recetas. Los clientes solo deben ver lo compartido | Decisión del dueño |
+| P3 | **Guardar imágenes** (✅ foto del pastel; falta la hoja original) | Fotos de la receta y del pastel en Supabase Storage (RN-ESC-06) | SQL de Storage |
 | P4 | **Guardar modelos 3D** | Archivos y ficha del modelo en la nube (hoy se pierden al recargar, RN-3D-09) | SQL de Storage |
 | P5 | **Ajustes** | Pestaña con logo, nombre de la empresa, fuente y color del nombre, y vista previa | P3 (logo) |
-| P6 | **Página para clientes** | Plantilla pública de solo lectura con logo, nombre de la empresa e imagen o modelo 3D | P2, P3, P4, P5 |
-| P7 | **Compartir con clientes** | Botón en la receta que crea el enlace a P6; poder dejar de compartir | P6 |
-| P8 | **Mejorar el escáner** | Elegir varias fotos a la vez, leer PDF, corregir fallas vistas con la cámara real | Pruebas en teléfono |
+| P6 | **Página para clientes** (✅ básica; falta logo, empresa y 3D) | Plantilla pública de solo lectura con logo, nombre de la empresa e imagen o modelo 3D | P2, P3, P4, P5 |
+| P7 | **Compartir con clientes** (✅ Falta el modelo 3D) | Botón en la receta que crea el enlace a P6; poder dejar de compartir | P6 |
+| P8 | **Mejorar el escáner** | ✅ varias fotos a la vez y PDF; falta corregir fallas vistas con la cámara real | Pruebas en teléfono |
+| P10 | **Servidor con más seguridad** (Cloudflare Pages) | Preparado; falta la cuenta | Cuenta del dueño |
 | P9 | **Modelo 3D desde video** | Servidor con GPU (RN-3D-04, RN-3D-08) | P4, presupuesto |
 
 ## Pendientes conocidos de la v0.1

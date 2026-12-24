@@ -8,3 +8,9 @@ const lectorDisponible = true;
 
 Future<String> leerPaginas(List<Uint8List> imagenes) =>
     js.promiseToFuture<String>(js.callMethod(html.window, 'recetarioLeerPaginas', [js.jsify(imagenes)]));
+
+/// Páginas del PDF como imágenes (hasta [maximo]) y cuántas tiene en total.
+Future<(List<Uint8List>, int)> pdfAImagenes(Uint8List pdf, int maximo) async {
+  final r = await js.promiseToFuture<Object>(js.callMethod(html.window, 'recetarioPdfAImagenes', [pdf, maximo]));
+  return ((js.getProperty<Object>(r, 'paginas') as List).cast<Uint8List>().toList(), js.getProperty<num>(r, 'total').toInt());
+}

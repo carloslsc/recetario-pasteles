@@ -1,11 +1,12 @@
 import 'dart:typed_data';
 
+import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
 import 'package:image_picker/image_picker.dart';
 
 import '../logic/lectura_receta.dart' show LecturaVacia;
 import '../models/receta.dart';
-import '../services/lector_texto.dart' show lectorDisponible;
+import '../services/lector_texto.dart' show lectorDisponible, pdfAImagenes;
 import '../services/servicio_escaneo.dart';
 import '../ui/comunes.dart';
 import '../ui/tema.dart';
@@ -25,7 +26,7 @@ class _EscanearScreenState extends State<EscanearScreen> {
   static const maxPaginas = 5; // RN-ESC-01
   final ServicioEscaneo servicio = ServicioEscaneoOcr();
   final paginas = <Uint8List>[];
-  bool procesando = false;
+  bool procesando = false, abriendoPdf = false;
 
   Future<void> _agregar(ImageSource fuente) async {
     if (paginas.length >= maxPaginas) {
@@ -33,12 +34,42 @@ class _EscanearScreenState extends State<EscanearScreen> {
       return;
     }
     try {
-      final foto = await ImagePicker().pickImage(source: fuente, maxWidth: 2400, imageQuality: 85);
-      if (foto == null) return;
-      final bytes = await foto.readAsBytes();
-      setState(() => paginas.add(bytes));
+      final fotos = fuente == ImageSource.camera
+          ? [await ImagePicker().pickImage(source: fuente, maxWidth: 2400, imageQuality: 85)]
+          : await ImagePicker().pickMultiImage(maxWidth: 2400, imageQuality: 85);
+      final nuevas = [for (final f in fotos.whereType<XFile>()) await f.readAsBytes()];
+      if (mounted) _sumar(nuevas, nuevas.length);
     } catch (e) {
       if (mounted) mostrarMensaje(context, 'No se pudo abrir la cámara o la galería: $e');
+    }
+  }
+
+  /// Agrega páginas sin pasar del máximo y avisa si sobraron (RN-ESC-01).
+  void _sumar(List<Uint8List> nuevas, int total) {
+    final caben = nuevas.take(maxPaginas - paginas.length).toList();
+    setState(() => paginas.addAll(caben));
+    if (total > caben.length) {
+      mostrarMensaje(context, 'Se agregaron ${caben.length} de $total páginas. Máximo $maxPaginas por receta.');
+    }
+  }
+
+  /// Convierte las páginas del PDF en imágenes, en el dispositivo (RN-ESC-12).
+  Future<void> _agregarPdf() async {
+    if (paginas.length >= maxPaginas) {
+      mostrarMensaje(context, 'Máximo $maxPaginas páginas por receta.');
+      return;
+    }
+    try {
+      final r = await FilePicker.platform.pickFiles(type: FileType.custom, allowedExtensions: ['pdf'], withData: true);
+      final bytes = r?.files.single.bytes;
+      if (bytes == null || !mounted) return;
+      setState(() => abriendoPdf = true);
+      final (nuevas, total) = await pdfAImagenes(bytes, maxPaginas - paginas.length);
+      if (mounted) _sumar(nuevas, total);
+    } catch (_) {
+      if (mounted) mostrarMensaje(context, 'No se pudo abrir el PDF. Puede estar dañado o tener contraseña.');
+    } finally {
+      if (mounted) setState(() => abriendoPdf = false);
     }
   }
 
@@ -84,7 +115,7 @@ class _EscanearScreenState extends State<EscanearScreen> {
         child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
           Text('Escanear receta', style: titulo(movil ? 26 : 32)),
           const SizedBox(height: 6),
-          const Text('Toma una foto de tu receta en papel o elige una imagen. Después podrás revisar y corregir lo que se leyó.',
+          const Text('Toma una foto de tu receta en papel, o elige imágenes o un PDF. Después podrás revisar y corregir lo que se leyó.',
               style: TextStyle(color: Paleta.tenue, height: 1.4)),
           const SizedBox(height: 16),
           const Aviso(
@@ -145,12 +176,18 @@ class _EscanearScreenState extends State<EscanearScreen> {
               icon: const Icon(Icons.photo_library_outlined),
               label: const Text('Elegir de la galería'),
             ),
+            if (lectorDisponible)
+              OutlinedButton.icon(
+                onPressed: procesando || abriendoPdf ? null : _agregarPdf,
+                icon: const Icon(Icons.picture_as_pdf_outlined),
+                label: Text(abriendoPdf ? 'Abriendo PDF…' : 'Subir PDF'),
+              ),
           ]),
           const SizedBox(height: 20),
           if (paginas.isNotEmpty)
             FilledButton.icon(
               style: FilledButton.styleFrom(backgroundColor: Paleta.tinta, minimumSize: const Size.fromHeight(52)),
-              onPressed: procesando || !lectorDisponible ? null : _procesar,
+              onPressed: procesando || abriendoPdf || !lectorDisponible ? null : _procesar,
               icon: procesando
                   ? const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white))
                   : const Icon(Icons.auto_awesome_outlined),

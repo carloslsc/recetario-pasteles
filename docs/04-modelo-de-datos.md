@@ -73,8 +73,9 @@ Definición: `supabase/migrations/`. Conversión fila ↔ modelo: `app/lib/servi
 
 | Tabla | Clave | Contenido |
 |---|---|---|
-| `recetas` | (usuario_id, id) | Campos de Receta en snake_case. `ingredientes` es jsonb dentro de la receta, para guardarla completa en una sola operación. `modelo3dId` aún no se guarda |
+| `recetas` | (usuario_id, id) | Campos de Receta en snake_case. `ingredientes` es jsonb dentro de la receta, para guardarla completa en una sola operación. `modelo3dId` aún no se guarda. Para el cliente: `descripcion_cliente`, `precio`, `imagen` (ruta en el bucket `fotos`) |
 | `despensa` | (usuario_id, id) | Campos de ItemDespensa |
+| `compartidos` | token | Enlace de cliente: una receta por clave (RN-CLI-03) |
 | `compras` | usuario_id | Una lista activa: `pasteles` {recetaId: n} y `comprados` [clave] |
 
 ## Futuro
@@ -90,4 +91,4 @@ sinonimos_usuario (usuario_id fk, texto, clave)  -- RN-ING-03
 ```
 
 Storage (buckets privados, URL firmadas): `escaneos/`, `modelos/<usuario>/<modelo>/modelo.glb|modelo.usdz|miniatura.webp`, `videos/` (se borran tras procesar, RN-3D-08).
-Seguridad: Row Level Security en todas las tablas ; sin sesión solo se accede a las filas del dueño (RN-SEG-01).
+Seguridad: Row Level Security en todas las tablas  por `usuario_id = auth.uid()`.
