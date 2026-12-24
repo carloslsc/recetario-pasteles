@@ -34,6 +34,7 @@
 | cantidad | double | > 0 |
 | unidad | Unidad | g, kg, ml, l, taza, cda, cdta, pza |
 | seccion | String | «Relleno», «Glaseado»…; vacío = masa o base |
+| porTamano | Map (id de tamaño → cantidad) | Solo las cantidades fijadas a mano (RN-TAM-03) |
 | textoOriginal | String? | lo que se leyó (escaneo/hoja) |
 | confianza | double | 0–1; < 0.8 = revisar |
 
@@ -74,13 +75,13 @@ Definición: `supabase/migrations/`. Conversión fila ↔ modelo: `app/lib/servi
 
 | Tabla | Clave | Contenido |
 |---|---|---|
-| `recetas` | (usuario_id, id) | Campos de Receta en snake_case. `ingredientes` es jsonb dentro de la receta, para guardarla completa en una sola operación. `hojas`: fotos de la hoja escaneada (bucket privado `hojas`). Para el cliente: `descripcion_cliente`, `precio`, `imagen` (ruta en el bucket `fotos`) |
+| `recetas` | (usuario_id, id) | Campos de Receta en snake_case. `ingredientes` es jsonb dentro de la receta, para guardarla completa en una sola operación. `hojas`: fotos de la hoja escaneada (bucket privado `hojas`). Para el cliente: `descripcion_cliente`, `precio`, `imagen` (ruta en el bucket `fotos`). Tamaños: `tamano_base` (nombre del de la receta) y `tamanos` jsonb `[{id, nombre, porciones, precio, factor}]` (RN-TAM) |
 | `despensa` | (usuario_id, id) | Campos de ItemDespensa |
 | `compartidos` | token | Enlace de cliente: una receta por clave (RN-CLI-03) |
 | `ajustes` | usuario_id | Marca: empresa, fuente, color, logo; y el catálogo de `alergenos` |
 | `gastos` | Historial de compras: fecha, ingrediente, tipo, cantidad_base, costo (opcional), origen (compra · despensa) y `pasteles` (receta → parte del gasto) |
 | `modelos_3d` | (usuario_id, id) | Ficha del modelo; `archivo` es la ruta en el bucket `modelos` y `receta_id` su receta |
-| `compras` | usuario_id | Una lista activa: `pasteles` {recetaId: n} y `comprados` [clave] |
+| `compras` | usuario_id | Una lista activa: `pasteles` {recetaId o recetaId#tamañoId: n} y `comprados` [clave] |
 
 ## Futuro
 

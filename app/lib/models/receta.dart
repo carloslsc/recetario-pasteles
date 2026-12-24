@@ -29,7 +29,8 @@ class IngredienteReceta {
     this.seccion = '',
     this.textoOriginal,
     this.confianza = 1,
-  });
+    Map<String, double>? porTamano,
+  }) : porTamano = porTamano ?? {};
 
   String nombre;
   double cantidad;
@@ -38,6 +39,9 @@ class IngredienteReceta {
   /// «Relleno», «Glaseado»… Vacío: la masa o base (RN-REC-13).
   String seccion;
 
+  /// Cantidad fijada a mano para un tamaño (id → cantidad, en la misma unidad). Lo demás se calcula (RN-TAM-03).
+  final Map<String, double> porTamano;
+
   /// Texto tal como venía del escaneo o de la hoja (para auditoría).
   String? textoOriginal;
 
@@ -45,7 +49,7 @@ class IngredienteReceta {
   double confianza;
 
   IngredienteReceta copia() => IngredienteReceta(
-      nombre: nombre, cantidad: cantidad, unidad: unidad, seccion: seccion, textoOriginal: textoOriginal, confianza: confianza);
+      nombre: nombre, cantidad: cantidad, unidad: unidad, seccion: seccion, textoOriginal: textoOriginal, confianza: confianza, porTamano: {...porTamano});
 
   Map<String, dynamic> toJson() => {
         'nombre': nombre,
@@ -54,6 +58,7 @@ class IngredienteReceta {
         if (seccion.isNotEmpty) 'seccion': seccion,
         if (textoOriginal != null) 'textoOriginal': textoOriginal,
         'confianza': confianza,
+        if (porTamano.isNotEmpty) 'porTamano': porTamano,
       };
 
   factory IngredienteReceta.fromJson(Map<String, dynamic> j) {
@@ -70,6 +75,7 @@ class IngredienteReceta {
       },
       textoOriginal: j['textoOriginal'] as String?,
       confianza: (j['confianza'] as num?)?.toDouble() ?? 1,
+      porTamano: (j['porTamano'] as Map?)?.map((k, v) => MapEntry(k as String, (v as num).toDouble())),
     );
   }
 }
@@ -77,6 +83,31 @@ class IngredienteReceta {
 final _seccionEnNombre = RegExp(r'^(.+) \((relleno|glaseado|cubierta|betún|merengue|decorar)\)$');
 
 const umbralConfianza = 0.8;
+
+/// Otro tamaño del mismo pastel (RN-TAM-01). El de la receta capturada no lleva ficha: es la receta misma.
+class TamanoReceta {
+  TamanoReceta({required this.id, this.nombre = '', required this.porciones, this.precio, this.factor});
+
+  final String id;
+  String nombre;
+  int porciones;
+  double? precio;
+
+  /// Por cuánto se multiplican las cantidades. null: según las porciones (RN-TAM-03).
+  double? factor;
+
+  TamanoReceta copia() => TamanoReceta(id: id, nombre: nombre, porciones: porciones, precio: precio, factor: factor);
+
+  Map<String, dynamic> toJson() => {'id': id, 'nombre': nombre, 'porciones': porciones, 'precio': precio, 'factor': factor};
+
+  factory TamanoReceta.fromJson(Map<String, dynamic> j) => TamanoReceta(
+        id: j['id'] as String,
+        nombre: j['nombre'] as String,
+        porciones: (j['porciones'] as num).toInt(),
+        precio: (j['precio'] as num?)?.toDouble(),
+        factor: (j['factor'] as num?)?.toDouble(),
+      );
+}
 
 class Receta {
   Receta({
@@ -102,11 +133,14 @@ class Receta {
     this.precio,
     this.imagen,
     List<String>? hojas,
+    this.tamanoBase = '',
+    List<TamanoReceta>? tamanos,
     this.camposPorRevisar = const {},
   })  : alergenos = alergenos ?? [],
         ingredientes = ingredientes ?? [],
         pasos = pasos ?? [],
         hojas = hojas ?? [],
+        tamanos = tamanos ?? [],
         creadaEn = creadaEn ?? DateTime.now();
 
   final String id;
@@ -140,6 +174,10 @@ class Receta {
   /// Rutas de las fotos de la hoja escaneada; solo las ve el dueño (RN-ESC-06).
   List<String> hojas;
 
+  /// Nombre del tamaño de la receta capturada; solo se usa si hay otros [tamanos] (RN-TAM-01).
+  String tamanoBase;
+  List<TamanoReceta> tamanos;
+
   /// Campos que el escáner o la importación marcaron con baja confianza.
   /// Solo vive durante la revisión; no se guarda.
   Set<String> camposPorRevisar;
@@ -167,6 +205,8 @@ class Receta {
         precio: precio,
         imagen: imagen,
         hojas: [...hojas],
+        tamanoBase: tamanoBase,
+        tamanos: tamanos.map((t) => t.copia()).toList(),
         camposPorRevisar: {...camposPorRevisar},
       );
 
@@ -193,6 +233,8 @@ class Receta {
         'precio': precio,
         'imagen': imagen,
         'hojas': hojas,
+        'tamanoBase': tamanoBase,
+        'tamanos': tamanos.map((t) => t.toJson()).toList(),
       };
 
   factory Receta.fromJson(Map<String, dynamic> j) => Receta(
@@ -220,5 +262,7 @@ class Receta {
         precio: (j['precio'] as num?)?.toDouble(),
         imagen: j['imagen'] as String?,
         hojas: (j['hojas'] as List?)?.cast<String>().toList(),
+        tamanoBase: j['tamanoBase'] as String? ?? '',
+        tamanos: (j['tamanos'] as List?)?.map((t) => TamanoReceta.fromJson(t as Map<String, dynamic>)).toList(),
       );
 }

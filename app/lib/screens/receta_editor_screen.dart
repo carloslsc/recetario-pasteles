@@ -5,6 +5,7 @@ import '../core/texto.dart' show leerMinutos;
 import '../core/unidades.dart';
 import '../logic/alergenos.dart';
 import '../logic/secciones.dart';
+import '../logic/tamanos.dart';
 import '../logic/validacion.dart';
 import '../models/receta.dart';
 import '../state/estado_app.dart';
@@ -89,6 +90,10 @@ class _RecetaEditorScreenState extends State<RecetaEditorScreen> {
     w.ingredientes.removeWhere((i) => i.nombre.trim().isEmpty && i.cantidad == 0);
     w.pasos = w.pasos.map((p) => p.trim()).where((p) => p.isNotEmpty).toList();
     w.nombre = w.nombre.trim();
+    w.tamanoBase = w.tamanoBase.trim();
+    for (final t in w.tamanos) {
+      t.nombre = t.nombre.trim();
+    }
     // Al guardar, el usuario confirma lo revisado (RN-ESC-04).
     w.camposPorRevisar = {};
     for (final i in w.ingredientes) {
@@ -133,6 +138,133 @@ class _RecetaEditorScreenState extends State<RecetaEditorScreen> {
     }
   }
 
+  static String _numero(double? n) => n == null ? '' : (n % 1 == 0 ? '${n.toInt()}' : '${(n * 1000).round() / 1000}');
+
+  static double? _leerPrecio(String v) => double.tryParse(v.replaceAll(RegExp(r'[^0-9.]'), ''));
+
+  void _agregarTamano() =>
+      setState(() => w.tamanos.add(TamanoReceta(id: 't${DateTime.now().millisecondsSinceEpoch}', porciones: w.porciones)));
+
+  void _quitarTamano(TamanoReceta t) => setState(() {
+        w.tamanos.remove(t);
+        for (final i in w.ingredientes) {
+          i.porTamano.remove(t.id);
+        }
+      });
+
+  /// Tamaños del pastel (RN-TAM). La receta capturada es uno de ellos; los demás se calculan a partir de ella.
+  Widget _tamanos() => Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+        Text('Tamaños', style: titulo(18)),
+        const SizedBox(height: 4),
+        Text(
+          w.tamanos.isEmpty
+              ? 'Si vendes este pastel en varios tamaños, agrégalos: cada uno con su precio y sus cantidades.'
+              : 'Las cantidades se calculan según las porciones. Puedes cambiar el factor o ajustar cada ingrediente.',
+          style: const TextStyle(fontSize: 13, color: Paleta.tenue),
+        ),
+        const SizedBox(height: 10),
+        if (w.tamanos.isNotEmpty) ...[
+          Card(
+            child: Padding(
+              padding: const EdgeInsets.all(14),
+              child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+                _texto('Nombre del tamaño de esta receta', 'tam:base', w.tamanoBase, (v) => setState(() => w.tamanoBase = v),
+                    hint: 'Ej. Mediano'),
+                const SizedBox(height: 8),
+                Text('Es la receta que capturaste arriba: ${w.porciones} porciones. Su precio está en «Para el cliente».',
+                    style: const TextStyle(fontSize: 13, color: Paleta.tenue)),
+              ]),
+            ),
+          ),
+          for (var i = 0; i < w.tamanos.length; i++) _tarjetaTamano(i),
+          const SizedBox(height: 8),
+        ],
+        if (w.tamanos.length < maxTamanos)
+          OutlinedButton.icon(onPressed: _agregarTamano, icon: const Icon(Icons.add), label: const Text('Agregar tamaño')),
+      ]);
+
+  Widget _tarjetaTamano(int i) {
+    final t = w.tamanos[i];
+    final automatico = w.porciones > 0 ? t.porciones / w.porciones : 1.0;
+    return Padding(
+      key: ValueKey(t.id),
+      padding: const EdgeInsets.only(top: 10),
+      child: Card(
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(14, 14, 14, 6),
+          child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+            Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Expanded(child: _texto('Nombre del tamaño', 'tam:$i', t.nombre, (v) => t.nombre = v, hint: 'Ej. Grande o 30 cm')),
+              IconButton(
+                tooltip: 'Quitar tamaño ${i + 1}',
+                onPressed: () => _quitarTamano(t),
+                icon: const Icon(Icons.close, color: Paleta.tenue),
+              ),
+            ]),
+            const SizedBox(height: 10),
+            Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Expanded(
+                child: _texto('Porciones', 'tam:$i:porciones', '${t.porciones}', (v) => setState(() => t.porciones = int.tryParse(v) ?? 0),
+                    teclado: TextInputType.number),
+              ),
+              const SizedBox(width: 10),
+              Expanded(
+                child: _texto('Precio', 'tam:$i:precio', _numero(t.precio), (v) => t.precio = _leerPrecio(v),
+                    sufijo: '\$', teclado: TextInputType.number),
+              ),
+            ]),
+            const SizedBox(height: 10),
+            TextFormField(
+              initialValue: _numero(t.factor),
+              keyboardType: const TextInputType.numberWithOptions(decimal: true),
+              onChanged: (v) => setState(() => t.factor = leerCantidad(v)),
+              decoration: InputDecoration(
+                labelText: 'Cantidades multiplicadas por',
+                floatingLabelBehavior: FloatingLabelBehavior.always,
+                hintText: '${_numero(automatico)} (según las porciones)',
+              ),
+            ),
+            Theme(
+              data: Theme.of(context).copyWith(dividerColor: Colors.transparent),
+              child: ExpansionTile(
+                tilePadding: EdgeInsets.zero,
+                childrenPadding: const EdgeInsets.only(bottom: 10),
+                title: const Text('Ajustar ingredientes', style: TextStyle(fontWeight: FontWeight.w600, fontSize: 14.5)),
+                subtitle: const Text('Vacío: se calcula solo.', style: TextStyle(fontSize: 12.5, color: Paleta.tenue)),
+                children: [
+                  for (final ing in w.ingredientes.where((x) => x.nombre.trim().isNotEmpty))
+                    Padding(
+                      key: ObjectKey(ing),
+                      padding: const EdgeInsets.only(bottom: 8),
+                      child: Row(children: [
+                        Expanded(
+                          child: Text(ing.seccion.isEmpty ? ing.nombre : '${ing.nombre} (${ing.seccion.toLowerCase()})',
+                              style: const TextStyle(fontSize: 14.5)),
+                        ),
+                        const SizedBox(width: 10),
+                        SizedBox(
+                          width: 96,
+                          child: TextFormField(
+                            initialValue: _numero(ing.porTamano[t.id]),
+                            onChanged: (v) {
+                              final c = leerCantidad(v);
+                              c == null || c <= 0 ? ing.porTamano.remove(t.id) : ing.porTamano[t.id] = c;
+                            },
+                            decoration: InputDecoration(hintText: _numero(ing.cantidad * factorDe(w, t))),
+                          ),
+                        ),
+                        SizedBox(width: 44, child: Text('  ${ing.unidad.simbolo}', style: const TextStyle(color: Paleta.tenue))),
+                      ]),
+                    ),
+                ],
+              ),
+            ),
+          ]),
+        ),
+      ),
+    );
+  }
+
   Widget _paraCliente() => Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
         Text('Para el cliente', style: titulo(18)),
         const SizedBox(height: 4),
@@ -142,7 +274,9 @@ class _RecetaEditorScreenState extends State<RecetaEditorScreen> {
             lineas: 3, hint: 'Ej. Panqué suave de limón con blueberries y glaseado.'),
         const SizedBox(height: 12),
         _texto(
-            'Precio al cliente (1 pastel)',
+            w.tamanos.isEmpty || w.tamanoBase.trim().isEmpty
+                ? 'Precio al cliente (1 pastel)'
+                : 'Precio al cliente (${w.tamanoBase.trim()})',
             'precio',
             w.precio == null ? '' : (w.precio! % 1 == 0 ? '${w.precio!.toInt()}' : '${w.precio}'),
             (v) => w.precio = double.tryParse(v.replaceAll(RegExp(r'[^0-9.]'), '')),
@@ -277,7 +411,7 @@ class _RecetaEditorScreenState extends State<RecetaEditorScreen> {
                   items: [for (final c in categorias) DropdownMenuItem(value: c, child: Text(c))],
                   onChanged: (v) => setState(() => w.categoria = v ?? 'Otros'),
                 ),
-                _texto('Porciones (1 pastel)', 'porciones', '${w.porciones}', (v) => w.porciones = int.tryParse(v) ?? 0,
+                _texto('Porciones (1 pastel)', 'porciones', '${w.porciones}', (v) => setState(() => w.porciones = int.tryParse(v) ?? 0),
                     teclado: TextInputType.number),
                 _texto('Tiempo total', 'tiempoTotalMin', w.tiempoTotalMin == null ? '' : '${w.tiempoTotalMin}',
                     (v) => w.tiempoTotalMin = leerMinutos(v),
@@ -413,6 +547,8 @@ class _RecetaEditorScreenState extends State<RecetaEditorScreen> {
                 icon: const Icon(Icons.add),
                 label: const Text('Agregar paso'),
               ),
+              const SizedBox(height: 24),
+              _tamanos(),
               const SizedBox(height: 24),
               _paraCliente(),
               const SizedBox(height: 24),

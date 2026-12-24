@@ -47,6 +47,16 @@ Estado: ✅ implementada en la versión preliminar · 🔜 pendiente (requiere b
 | RN-REC-13 | Cada ingrediente pertenece a una **sección**: masa o base (la principal), relleno, glaseado, cubierta, betún, merengue o decoración. Los títulos solo se muestran si hay más de una. Quitar una sección pasa sus ingredientes a la principal. Compras suma todas juntas. Al escanear, los títulos de la hoja («Para el relleno») asignan la sección. | ✅ | `logic/secciones.dart` |
 | RN-REC-14 | El orden de los ingredientes se cambia **arrastrando**, o con «Subir / Bajar / Pasar a…» de su menú. Al soltarlo bajo otro título, cambia de sección. | ✅ | `moverFila`, `receta_editor_screen.dart` |
 
+## RN-TAM · Tamaños de pastel
+
+| ID | Regla | Estado | Dónde |
+|---|---|---|---|
+| RN-TAM-01 | Un pastel puede tener varios tamaños. El de la receta capturada es uno de ellos (`tamanoBase` es su nombre); se agregan hasta 8 más, cada uno con nombre, porciones y precio. Sin tamaños adicionales, la receta funciona como siempre. | ✅ | `TamanoReceta`, `maxTamanos` |
+| RN-TAM-02 | Con varios tamaños, todos llevan nombre (máx. 40) y no se repiten. Porciones de 1 a 200. | ✅ | `validarReceta` |
+| RN-TAM-03 | Cantidad de un ingrediente en un tamaño: la **fijada a mano** para ese tamaño; si no, la de la receta × el factor. El factor es el que escriba el dueño o, si está vacío, porciones del tamaño ÷ porciones de la receta. El costo aproximado usa el factor. Los pasos, tiempos y temperatura son los mismos para todos. | ✅ | `cantidadEn`, `factorDe` |
+| RN-TAM-04 | En Compras cada tamaño se cuenta aparte y usa sus cantidades; los gastos se reparten a «Panqué (Grande)». El carrito del catálogo pregunta el tamaño. Al quitar un tamaño, sale de la lista. | ✅ | `claveCompra`, `calcularCompras`, `agregarACompras` |
+| RN-TAM-05 | El detalle permite elegir el tamaño y cambia cantidades, porciones, costo y precio. El cliente ve nombre, porciones y precio de cada tamaño; para compartir, todos deben tener precio. | ✅ | `recetaEn`, `cliente.js`, `faltaParaCliente` |
+
 ## RN-BUS · Búsqueda
 
 | ID | Regla | Estado | Dónde |
@@ -146,7 +156,7 @@ Estado: ✅ implementada en la versión preliminar · 🔜 pendiente (requiere b
 | ID | Regla | Estado | Dónde |
 |---|---|---|---|
 | RN-CLI-01 | Descripción para el cliente (máx. 600) y precio **no son obligatorios al guardar**. Si faltan, el catálogo muestra un icono; para compartir sí se piden. | ✅ | `faltaParaCliente`, `IconoPorCompletar` |
-| RN-CLI-02 | El cliente ve **solo** la marca, nombre, foto, modelo 3D, descripción, precio y alérgenos. Nunca ingredientes, pasos, notas, costo ni la hoja original: la base no se los entrega. | ✅ | `receta_compartida()` |
+| RN-CLI-02 | El cliente ve **solo** la marca, nombre, foto, modelo 3D, descripción, precio (o la lista de tamaños con porciones y precio) y alérgenos. Nunca ingredientes, cantidades, pasos, notas, costo ni la hoja original: la base no se los entrega. | ✅ | `receta_compartida()` |
 | RN-CLI-03 | Cada enlace lleva una clave aleatoria (UUID) después de «#». Solo da lectura de esa receta y se puede desactivar. | ✅ | `compartidos`, `enlaceCliente` |
 | RN-CLI-06 | «Enviar por WhatsApp» abre WhatsApp con el mensaje listo (marca, nombre y enlace). La app no envía nada por su cuenta ni guarda teléfonos. | ✅ | `enlaceWhatsApp` |
 | RN-CLI-07 | La tarjeta del cliente tiene fondo `#EFE6DB` sobre una página crema más clara (`#FAF6F0`); sus textos contrastan al menos 4.5:1. | ✅ | `web/cliente.html`, `logic/marca.dart` |

@@ -16,6 +16,8 @@ Leyenda: ✅ funciona en la versión preliminar · 🔜 necesita backend.
 4. **Favorita**: ícono corazón. ✅
 5. **Eliminar**: ícono basura → confirmación → RN-REC-11. ✅
 6. **Agregar a compras**: botón inferior del detalle → suma 1 pastel a la lista (P-COM). ✅
+7. **Tamaños** (RN-TAM): en el editor, «Agregar tamaño» → nombre, porciones y precio; las cantidades se calculan solas y se
+   pueden ajustar por ingrediente. En el detalle se elige el tamaño, y a Compras va el elegido. ✅
 
 ## P-ESC · Escanear una receta en papel
 

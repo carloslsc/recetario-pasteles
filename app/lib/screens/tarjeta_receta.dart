@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../core/texto.dart';
 import '../logic/cliente.dart';
+import '../logic/tamanos.dart';
 import '../models/receta.dart';
 import '../state/estado_app.dart';
 import '../ui/comunes.dart';
@@ -49,6 +50,33 @@ class IconoPorCompletar extends StatelessWidget {
   }
 }
 
+/// Suma 1 pastel a la lista. Si la receta tiene varios tamaños, pregunta cuál (RN-TAM-04).
+Future<void> agregarACompras(BuildContext context, Receta r) async {
+  final estado = EstadoScope.of(context);
+  int llevas(TamanoReceta? t) => estado.pastelesPorReceta[claveCompra(r.id, t?.id)] ?? 0;
+  TamanoReceta? elegido;
+  if (r.tamanos.isNotEmpty) {
+    final indice = await showDialog<int>(
+      context: context,
+      builder: (c) => SimpleDialog(title: const Text('¿Qué tamaño?'), children: [
+        for (final (i, t) in tamanosDe(r).indexed)
+          SimpleDialogOption(
+            padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 12),
+            onPressed: () => Navigator.pop(c, i),
+            child: Row(children: [
+              Expanded(child: Text('${nombreTamano(r, t)} · ${t?.porciones ?? r.porciones} porciones')),
+              if (llevas(t) > 0) Etiqueta.rosa('Llevas ${llevas(t)}'),
+            ]),
+          ),
+      ]),
+    );
+    if (indice == null || !context.mounted) return;
+    elegido = tamanosDe(r)[indice];
+  }
+  estado.ponerPasteles(claveCompra(r.id, elegido?.id), llevas(elegido) + 1);
+  mostrarMensaje(context, 'Se agregó 1 pastel de "${nombreConTamano(r, elegido)}" a compras.');
+}
+
 /// Suma un pastel a la lista de compras sin abrir la receta (RN-COM-09).
 class BotonCompras extends StatelessWidget {
   const BotonCompras({super.key, required this.receta, this.conTexto = false});
@@ -58,17 +86,14 @@ class BotonCompras extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final estado = EstadoScope.of(context);
-    final n = estado.pastelesPorReceta[receta.id] ?? 0;
+    final n = pastelesDe(receta, estado.pastelesPorReceta);
     final icono = Badge(
       isLabelVisible: n > 0,
       label: Text('$n'),
       backgroundColor: Paleta.acento,
       child: const Icon(Icons.add_shopping_cart),
     );
-    void agregar() {
-      estado.ponerPasteles(receta.id, n + 1);
-      mostrarMensaje(context, 'Se agregó 1 pastel de "${receta.nombre}" a compras.');
-    }
+    void agregar() => agregarACompras(context, receta);
 
     return conTexto
         ? OutlinedButton.icon(onPressed: agregar, icon: icono, label: Text(n == 0 ? 'Agregar a compras' : 'Agregar otro'))

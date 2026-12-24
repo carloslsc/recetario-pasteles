@@ -31,6 +31,11 @@
     .texto { padding: 28px 24px 40px; }
     h1 { font-size: clamp(28px, 7vw, 38px); line-height: 1.15; overflow-wrap: anywhere; }
     #precio { color: #9c1249; font-size: 24px; font-weight: 700; margin-top: 10px; }
+    #tamanos { margin-top: 16px; border-top: 1px solid #d9cbb9; }
+    #tamanos div { display: flex; justify-content: space-between; align-items: baseline; gap: 16px; padding: 10px 0; border-bottom: 1px solid #d9cbb9; }
+    dt { font-weight: 600; overflow-wrap: anywhere; }
+    dt span { display: block; color: #6b5a52; font-size: 15px; font-weight: 400; }
+    dd { color: #9c1249; font-size: 20px; font-weight: 700; white-space: nowrap; }
     #descripcion { margin-top: 18px; white-space: pre-line; overflow-wrap: anywhere; }
     h2 { font-size: 16px; margin-top: 28px; }
     ul { list-style: none; padding: 0; display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
@@ -56,6 +61,7 @@
       <div class="texto">
         <h1 id="nombre"></h1>
         <p id="precio" hidden></p>
+        <dl id="tamanos" hidden></dl>
         <p id="descripcion"></p>
         <h2>Alérgenos</h2>
         <ul id="alergenos"></ul>

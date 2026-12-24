@@ -191,6 +191,8 @@ Fila recetaAFila(Receta r) => {
       'precio': r.precio,
       'imagen': r.imagen,
       'hojas': r.hojas,
+      'tamano_base': r.tamanoBase,
+      'tamanos': r.tamanos.map((t) => t.toJson()).toList(),
       'creada_en': r.creadaEn.toUtc().toIso8601String(),
     };
 
@@ -202,6 +204,7 @@ Receta recetaDeFila(Fila f) => Receta.fromJson({
       'costoAprox': f['costo_aprox'],
       'creadaEn': f['creada_en'],
       'descripcionCliente': f['descripcion_cliente'],
+      'tamanoBase': f['tamano_base'],
     });
 
 Fila despensaAFila(ItemDespensa d) => {

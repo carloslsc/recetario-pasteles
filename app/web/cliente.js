@@ -8,6 +8,10 @@ const archivo = (almacen, ruta) =>
   API + '/storage/v1/object/public/' + almacen + '/' + ruta.split('/').map(encodeURIComponent).join('/');
 const FUENTES = ['bricolage', 'inter', 'playfair', 'lora', 'dancing', 'pacifico', 'vibes', 'lobster'];
 
+const pesos = (n) => n == null ? '' : new Intl.NumberFormat('es-MX', {
+  style: 'currency', currency: 'MXN', minimumFractionDigits: Number.isInteger(n) ? 0 : 2,
+}).format(n);
+
 function mostrarMarca(m) {
   const { empresa = '', fuente, color, logo } = m ?? {};
   $('marca').hidden = !empresa && !logo;
@@ -72,12 +76,19 @@ async function mostrar() {
   recetarioIcono(p.marca?.logo ? archivo('fotos', p.marca.logo) : null); // RN-MAR-06
   $('nombre').textContent = p.nombre;
   $('descripcion').textContent = p.descripcion;
-  $('precio').hidden = p.precio == null;
-  if (p.precio != null) {
-    $('precio').textContent = new Intl.NumberFormat('es-MX', {
-      style: 'currency', currency: 'MXN', minimumFractionDigits: Number.isInteger(p.precio) ? 0 : 2,
-    }).format(p.precio);
-  }
+  // Con varios tamaños se ve una lista con el precio de cada uno (RN-TAM-05).
+  const tamanos = p.tamanos ?? [];
+  $('precio').hidden = p.precio == null || tamanos.length > 0;
+  $('precio').textContent = pesos(p.precio);
+  $('tamanos').hidden = !tamanos.length;
+  $('tamanos').replaceChildren(...tamanos.map((t) => {
+    const fila = document.createElement('div'), nombre = document.createElement('dt'), precio = document.createElement('dd');
+    nombre.textContent = t.nombre;
+    nombre.append(Object.assign(document.createElement('span'), { textContent: t.porciones + (t.porciones === 1 ? ' porción' : ' porciones') }));
+    precio.textContent = pesos(t.precio);
+    fila.append(nombre, precio);
+    return fila;
+  }));
   $('alergenos').replaceChildren(...p.alergenos.map((a) => Object.assign(document.createElement('li'), { textContent: a })));
   $('nota').textContent = p.alergenos.length
     ? 'Si tienes otra alergia, pregunta antes de pedir.'

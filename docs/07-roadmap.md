@@ -49,8 +49,6 @@ Decidido: solo hay dominio (Hosting México), sin hosting; se usa Cloudflare Pag
 | P10 | **Medir el escáner en el teléfono** | PaddleOCR ya está integrado (RN-ESC-05, 14 a 17). En Chrome de PC tarda unos 6 s por página; con CPU 4 veces más lenta (simulada), unos 38 s. Falta medir en un teléfono real; si tarda demasiado, leer en un servidor | Prueba del dueño |
 | P22 | **Tazas a gramos** | Tabla de peso por taza para que un ingrediente no salga en dos líneas de Compras | Decisión del dueño |
 | P23 | **Otros gastos operativos** | Anotar gas, luz, empaques y mano de obra en Administrador | Decisión del dueño + SQL |
-| P26 | **Precios por tamaño de pastel** | Cada pastel puede tener varios tamaños (por ejemplo chico, mediano y grande, o por porciones o molde), cada uno con su precio; se muestran en la vista del cliente y en el catálogo | Decisión del dueño (qué tamaños) + SQL |
-| P27 | **Receta según el tamaño** | Apartado extra al crear una receta para elegir, según el tamaño, qué receta o cantidades se usan; Compras y gastos calculan con la del tamaño elegido. Por definir: si cada tamaño tiene sus propias cantidades o se eligen recetas ya guardadas | Decisión del dueño, después de P26 |
 | P12 | **Modelo 3D desde fotos** | Propuesta: Edge Function + API de pago por modelo; alternativa gratis: app de fotogrametría y subir el GLB | Decisión del dueño |
 | P11 | **Modelo 3D desde video** | Servidor con GPU (RN-3D-04, RN-3D-08) | Presupuesto |
 

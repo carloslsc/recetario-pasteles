@@ -148,7 +148,8 @@ void main() {
   test('las columnas que envía la app existen en la migración', () {
     final sql = File('../supabase/migrations/20261223000000_inicial.sql').readAsStringSync();
     final clientes = File('../supabase/migrations/20261225000000_clientes.sql').readAsStringSync() +
-        File('../supabase/migrations/20261226000000_marca_y_modelos.sql').readAsStringSync();
+        File('../supabase/migrations/20261226000000_marca_y_modelos.sql').readAsStringSync() +
+        File('../supabase/migrations/20261229000000_tamanos.sql').readAsStringSync();
     String tabla(String t) => sql.split('create table public.$t (')[1].split('\n);')[0];
     for (final c in recetaAFila(_receta('a', 'A')).keys) {
       expect(tabla('recetas') + clientes, contains(RegExp('(\\n  |add column if not exists )$c ')));

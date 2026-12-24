@@ -4,6 +4,7 @@ import '../core/texto.dart';
 import '../core/unidades.dart';
 import '../logic/cliente.dart';
 import '../logic/secciones.dart';
+import '../logic/tamanos.dart';
 import '../models/receta.dart';
 import '../state/estado_app.dart';
 import '../ui/comunes.dart';
@@ -25,6 +26,9 @@ class RecetaDetalleScreen extends StatefulWidget {
 
 class _RecetaDetalleScreenState extends State<RecetaDetalleScreen> {
   int? porciones;
+
+  /// Id del tamaño que se ve; null, el de la receta capturada (RN-TAM-05).
+  String? tamano;
   final tengo = <int>{};
 
   @override
@@ -34,8 +38,10 @@ class _RecetaDetalleScreenState extends State<RecetaDetalleScreen> {
     if (r == null) {
       return Scaffold(appBar: AppBar(), body: const Center(child: Text('Esta receta ya no existe.')));
     }
-    final p = porciones ?? r.porciones;
-    final factor = p / r.porciones;
+    final t = tamanoDe(r, tamano);
+    final v = recetaEn(r, t); // Con las cantidades de ese tamaño.
+    final p = porciones ?? v.porciones;
+    final factor = p / v.porciones;
     final modelo = estado.modeloDeReceta(r);
     final ancho = MediaQuery.sizeOf(context).width;
     final dosColumnas = ancho >= 900;
@@ -81,10 +87,10 @@ class _RecetaDetalleScreenState extends State<RecetaDetalleScreen> {
           ('Horneado', formatearMinutos(r.horneadoMin)),
           ('Horno', r.temperaturaC == null ? '—' : '${r.temperaturaC} °C'),
           ('Dificultad', r.dificultad.etiqueta),
-          ('Molde', r.molde.isEmpty ? '—' : r.molde),
-          ('Rinde (1 pastel)', '${r.porciones} porciones'),
-          ('Costo aprox.', r.costoAprox == null ? '—' : formatearDinero(r.costoAprox!)),
-          ('Por porción', r.costoAprox == null ? '—' : formatearDinero(r.costoAprox! / r.porciones)),
+          ('Molde', v.molde.isEmpty ? '—' : v.molde),
+          ('Rinde (1 pastel)', '${v.porciones} porciones'),
+          ('Costo aprox.', v.costoAprox == null ? '—' : formatearDinero(v.costoAprox!)),
+          ('Por porción', v.costoAprox == null ? '—' : formatearDinero(v.costoAprox! / v.porciones)),
         ];
         return Wrap(spacing: 8, runSpacing: 8, children: [
           for (final i in items) SizedBox(width: w, child: Dato(etiqueta: i.$1, valor: i.$2)),
@@ -116,7 +122,7 @@ class _RecetaDetalleScreenState extends State<RecetaDetalleScreen> {
             label: const Text('Ver hoja original'),
           ),
         ),
-      if (r.precio != null) Text('Precio al cliente: ${formatearPrecio(r.precio!)}', style: const TextStyle(fontWeight: FontWeight.w600)),
+      if (v.precio != null) Text('Precio al cliente: ${formatearPrecio(v.precio!)}', style: const TextStyle(fontWeight: FontWeight.w600)),
       if (r.descripcionCliente.isNotEmpty) ...[const SizedBox(height: 4), Text(r.descripcionCliente)],
     ]);
 
@@ -127,6 +133,21 @@ class _RecetaDetalleScreenState extends State<RecetaDetalleScreen> {
         const SizedBox(width: 8),
         Contador(valor: p, min: 1, etiqueta: 'porciones', onCambio: (v) => setState(() => porciones = v)),
       ]),
+      if (r.tamanos.isNotEmpty)
+        Padding(
+          padding: const EdgeInsets.only(top: 8),
+          child: Wrap(spacing: 8, runSpacing: 4, children: [
+            for (final x in tamanosDe(r))
+              ChoiceChip(
+                label: Text(nombreTamano(r, x)),
+                selected: x?.id == t?.id,
+                onSelected: (_) => setState(() {
+                  tamano = x?.id;
+                  porciones = null;
+                }),
+              ),
+          ]),
+        ),
       if (factor != 1)
         Padding(
           padding: const EdgeInsets.only(top: 6),
@@ -134,12 +155,12 @@ class _RecetaDetalleScreenState extends State<RecetaDetalleScreen> {
               style: const TextStyle(fontSize: 12.5, color: Paleta.acentoOscuro, fontWeight: FontWeight.w600)),
         ),
       const SizedBox(height: 6),
-      for (final f in filasPorSeccion(r.ingredientes))
+      for (final f in filasPorSeccion(v.ingredientes))
         if (f is String) ...[
           // Los títulos solo hacen falta si hay más de una sección (RN-REC-13).
-          if (seccionesDe(r.ingredientes).length > 1 && r.ingredientes.any((i) => i.seccion == f))
+          if (seccionesDe(v.ingredientes).length > 1 && v.ingredientes.any((i) => i.seccion == f))
             Padding(padding: const EdgeInsets.only(top: 12, bottom: 2), child: Text(nombreSeccion(f), style: titulo(15.5))),
-        ] else if (r.ingredientes.indexOf(f as IngredienteReceta) case final i)
+        ] else if (v.ingredientes.indexOf(f as IngredienteReceta) case final i)
           CheckboxListTile(
             contentPadding: EdgeInsets.zero,
             controlAffinity: ListTileControlAffinity.leading,
@@ -148,8 +169,8 @@ class _RecetaDetalleScreenState extends State<RecetaDetalleScreen> {
             value: tengo.contains(i),
             onChanged: (_) => setState(() => tengo.contains(i) ? tengo.remove(i) : tengo.add(i)),
             title: Row(children: [
-              Expanded(child: Text(r.ingredientes[i].nombre, style: const TextStyle(fontSize: 14.5))),
-              Text(formatearCantidad(r.ingredientes[i].cantidad * factor, r.ingredientes[i].unidad),
+              Expanded(child: Text(v.ingredientes[i].nombre, style: const TextStyle(fontSize: 14.5))),
+              Text(formatearCantidad(v.ingredientes[i].cantidad * factor, v.ingredientes[i].unidad),
                   style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 14.5)),
             ]),
           ),
@@ -178,7 +199,8 @@ class _RecetaDetalleScreenState extends State<RecetaDetalleScreen> {
       ],
     ]);
 
-    final enCompras = estado.pastelesPorReceta[r.id];
+    final clave = claveCompra(r.id, t?.id);
+    final enCompras = estado.pastelesPorReceta[clave];
 
     return Scaffold(
       appBar: AppBar(
@@ -227,8 +249,8 @@ class _RecetaDetalleScreenState extends State<RecetaDetalleScreen> {
               ),
               FilledButton.icon(
                 onPressed: () {
-                  estado.ponerPasteles(r.id, (enCompras ?? 0) + 1);
-                  mostrarMensaje(context, 'Se agregó 1 pastel de "${r.nombre}" a compras.');
+                  estado.ponerPasteles(clave, (enCompras ?? 0) + 1);
+                  mostrarMensaje(context, 'Se agregó 1 pastel de "${nombreConTamano(r, t)}" a compras.');
                 },
                 icon: const Icon(Icons.add_shopping_cart),
                 label: const Text('Agregar a compras'),

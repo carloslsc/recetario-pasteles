@@ -16,7 +16,7 @@ nube está planeado.
 |---|---|
 | [docs/01-vision-y-alcance.md](docs/01-vision-y-alcance.md) | Objetivo, principios, qué entra en v0.1 |
 | [docs/02-procesos.md](docs/02-procesos.md) | Flujos paso a paso (P-REC, P-ESC, P-IMP, P-COM, P-DES, P-BUS, P-3D-A, P-3D-B, P-VIS, P-SES, P-CLI, P-MAR, P-GAS) |
-| [docs/03-reglas-de-negocio.md](docs/03-reglas-de-negocio.md) | **Todas las reglas con ID** (RN-UNI, RN-ING, RN-REC, RN-BUS, RN-ESC, RN-IMP, RN-COM, RN-DES, RN-3D, RN-SEG, RN-CLI, RN-MAR, RN-GAS, RN-NUB, RN-UI) |
+| [docs/03-reglas-de-negocio.md](docs/03-reglas-de-negocio.md) | **Todas las reglas con ID** (RN-UNI, RN-ING, RN-REC, RN-TAM, RN-BUS, RN-ESC, RN-IMP, RN-COM, RN-DES, RN-3D, RN-SEG, RN-CLI, RN-MAR, RN-GAS, RN-NUB, RN-UI) |
 | [docs/04-modelo-de-datos.md](docs/04-modelo-de-datos.md) | Entidades y tablas de Supabase |
 | [docs/05-arquitectura.md](docs/05-arquitectura.md) | Carpetas, servicios, Supabase, worker 3D |
 | [docs/06-diseno-ui.md](docs/06-diseno-ui.md) | Paleta, tamaños de pantalla, pantallas y componentes |

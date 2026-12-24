@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../core/texto.dart';
 import '../logic/compras.dart';
+import '../logic/tamanos.dart';
 import '../state/estado_app.dart';
 import '../ui/comunes.dart';
 import '../ui/tema.dart';
@@ -29,8 +30,14 @@ class _ComprasScreenState extends State<ComprasScreen> {
         .where((l) => !estado.comprados.contains(l.clave))
         .fold<double>(0, (s, l) => s + (l.costo ?? 0));
     final sinPrecio = porComprar.where((l) => l.costo == null).length;
-    final seleccion = estado.recetas.where((r) => estado.pastelesPorReceta.containsKey(r.id)).toList();
-    final disponibles = estado.recetas.where((r) => !estado.pastelesPorReceta.containsKey(r.id)).toList();
+    // Cada tamaño es una opción aparte (RN-TAM-04).
+    final opciones = [
+      for (final r in estado.recetas)
+        for (final t in tamanosDe(r))
+          (clave: claveCompra(r.id, t?.id), nombre: nombreConTamano(r, t), porciones: t?.porciones ?? r.porciones)
+    ];
+    final seleccion = opciones.where((o) => estado.pastelesPorReceta.containsKey(o.clave)).toList();
+    final disponibles = opciones.where((o) => !estado.pastelesPorReceta.containsKey(o.clave)).toList();
     final movil = Pantalla.esMovil(context);
     final total = estado.totalPasteles;
 
@@ -49,16 +56,16 @@ class _ComprasScreenState extends State<ComprasScreen> {
                   child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                     Text(r.nombre, style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 14.5)),
                     Text(
-                      '${estado.pastelesPorReceta[r.id]} ${estado.pastelesPorReceta[r.id] == 1 ? 'pastel' : 'pasteles'} · '
-                      '${r.porciones * estado.pastelesPorReceta[r.id]!} porciones',
+                      '${estado.pastelesPorReceta[r.clave]} ${estado.pastelesPorReceta[r.clave] == 1 ? 'pastel' : 'pasteles'} · '
+                      '${r.porciones * estado.pastelesPorReceta[r.clave]!} porciones',
                       style: const TextStyle(fontSize: 12.5, color: Paleta.tenue),
                     ),
                   ]),
                 ),
                 Contador(
-                  valor: estado.pastelesPorReceta[r.id]!,
+                  valor: estado.pastelesPorReceta[r.clave]!,
                   etiqueta: 'pasteles de ${r.nombre}',
-                  onCambio: (v) => estado.ponerPasteles(r.id, v),
+                  onCambio: (v) => estado.ponerPasteles(r.clave, v),
                 ),
               ]),
             ),
@@ -70,7 +77,7 @@ class _ComprasScreenState extends State<ComprasScreen> {
           key: ValueKey(disponibles.length),
           isExpanded: true,
           decoration: const InputDecoration(labelText: 'Agregar receta', prefixIcon: Icon(Icons.add)),
-          items: [for (final r in disponibles) DropdownMenuItem(value: r.id, child: Text(r.nombre, overflow: TextOverflow.ellipsis))],
+          items: [for (final r in disponibles) DropdownMenuItem(value: r.clave, child: Text(r.nombre, overflow: TextOverflow.ellipsis))],
           onChanged: (id) {
             if (id != null) estado.ponerPasteles(id, 1);
           },

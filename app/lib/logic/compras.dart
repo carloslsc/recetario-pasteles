@@ -2,6 +2,7 @@ import '../core/texto.dart';
 import '../core/unidades.dart';
 import '../models/despensa.dart';
 import '../models/receta.dart';
+import 'tamanos.dart';
 
 /// Una línea de la lista de compras ya calculada.
 class LineaCompra {
@@ -39,7 +40,7 @@ String claveLinea(String nombre, TipoUnidad tipo) => '${claveIngrediente(nombre)
 
 /// Calcula la lista de compras (proceso P-COM, reglas RN-COM-01 a RN-COM-05).
 ///
-/// 1. Por cada receta seleccionada: cantidad × número de pasteles.
+/// 1. Por cada receta y tamaño seleccionados: cantidad de ese tamaño × número de pasteles (RN-TAM-04).
 /// 2. Convierte a unidad base y suma ingredientes iguales (misma clave y tipo).
 /// 3. Resta lo que hay en la despensa (misma clave y tipo).
 /// 4. Lo que falta es lo que hay que comprar (nunca negativo).
@@ -54,16 +55,19 @@ List<LineaCompra> calcularCompras({
   final porReceta = <String, Map<String, double>>{};
 
   for (final r in recetas) {
-    final n = pastelesPorReceta[r.id] ?? 0;
-    if (n <= 0) continue;
-    for (final ing in r.ingredientes) {
-      final clave = claveLinea(ing.nombre, ing.unidad.tipo);
-      final cuanto = ing.unidad.aBase(ing.cantidad) * n;
-      total[clave] = (total[clave] ?? 0) + cuanto;
-      final partes = porReceta.putIfAbsent(clave, () => {});
-      partes[r.nombre] = (partes[r.nombre] ?? 0) + cuanto;
-      nombres.putIfAbsent(claveIngrediente(ing.nombre), () => capitalizar(ing.nombre.trim()));
-      tipos[clave] = ing.unidad.tipo;
+    for (final t in tamanosDe(r)) {
+      final n = pastelesPorReceta[claveCompra(r.id, t?.id)] ?? 0;
+      if (n <= 0) continue;
+      final pastel = nombreConTamano(r, t);
+      for (final ing in r.ingredientes) {
+        final clave = claveLinea(ing.nombre, ing.unidad.tipo);
+        final cuanto = ing.unidad.aBase(cantidadEn(r, ing, t)) * n;
+        total[clave] = (total[clave] ?? 0) + cuanto;
+        final partes = porReceta.putIfAbsent(clave, () => {});
+        partes[pastel] = (partes[pastel] ?? 0) + cuanto;
+        nombres.putIfAbsent(claveIngrediente(ing.nombre), () => capitalizar(ing.nombre.trim()));
+        tipos[clave] = ing.unidad.tipo;
+      }
     }
   }
 

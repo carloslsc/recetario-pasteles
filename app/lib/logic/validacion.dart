@@ -1,6 +1,7 @@
 import '../core/texto.dart';
 import '../core/unidades.dart';
 import '../models/receta.dart';
+import 'tamanos.dart';
 
 class Problema {
   Problema(this.campo, this.mensaje, {this.bloquea = true});
@@ -40,6 +41,32 @@ List<Problema> validarReceta(Receta r, {Iterable<Receta> existentes = const []})
   if (r.precio != null && r.precio! < 0) p.add(Problema('precio', 'El precio no puede ser negativo.'));
   if (r.descripcionCliente.length > 600) {
     p.add(Problema('descripcionCliente', 'La descripción no puede tener más de 600 caracteres.'));
+  }
+
+  if (r.tamanos.isNotEmpty) {
+    // RN-TAM-02. Campo 'tam:base' o 'tam:<posición>'.
+    if (r.tamanos.length > maxTamanos) p.add(Problema('tamanos', 'Máximo $maxTamanos tamaños adicionales.'));
+    final vistos = <String>{};
+    for (final (campo, n) in [
+      ('tam:base', r.tamanoBase),
+      for (var i = 0; i < r.tamanos.length; i++) ('tam:$i', r.tamanos[i].nombre),
+    ]) {
+      if (n.trim().isEmpty) {
+        p.add(Problema(campo, 'Ponle nombre a cada tamaño, por ejemplo «Mediano».'));
+      } else if (n.trim().length > 40) {
+        p.add(Problema(campo, 'El nombre del tamaño no puede tener más de 40 caracteres.'));
+      } else if (!vistos.add(normalizar(n))) {
+        p.add(Problema(campo, 'Hay dos tamaños llamados «${n.trim()}».'));
+      }
+    }
+    for (var i = 0; i < r.tamanos.length; i++) {
+      final t = r.tamanos[i];
+      if (t.porciones < 1 || t.porciones > 200) p.add(Problema('tam:$i', 'Las porciones de «${t.nombre}» deben estar entre 1 y 200.'));
+      if (t.factor != null && (t.factor! <= 0 || t.factor! > 50)) {
+        p.add(Problema('tam:$i', 'En «${t.nombre}», las cantidades se multiplican por un número entre 0 y 50.'));
+      }
+      if (t.precio != null && t.precio! < 0) p.add(Problema('tam:$i', 'El precio no puede ser negativo.'));
+    }
   }
 
   if (r.ingredientes.isEmpty) p.add(Problema('ingredientes', 'Agrega al menos un ingrediente.'));

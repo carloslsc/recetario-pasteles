@@ -8,6 +8,7 @@ import '../data/datos_ejemplo.dart';
 import '../logic/compras.dart';
 import '../logic/despensa.dart';
 import '../logic/importacion.dart';
+import '../logic/tamanos.dart';
 import '../models/ajustes.dart';
 import '../models/despensa.dart';
 import '../models/gasto.dart';
@@ -36,7 +37,7 @@ class EstadoApp extends ChangeNotifier {
   /// Historial de compras (RN-GAS-01).
   List<Gasto> gastos = [];
 
-  /// Lista de compras activa: id de receta → número de pasteles.
+  /// Lista de compras activa: receta y tamaño ([claveCompra]) → número de pasteles.
   Map<String, int> pastelesPorReceta = {};
 
   /// Claves de líneas de compra ya marcadas.
@@ -242,6 +243,7 @@ class EstadoApp extends ChangeNotifier {
     } else {
       recetas.insert(0, r);
     }
+    quitarSobrantes(pastelesPorReceta, r.id, r);
     _cambio();
   }
 
@@ -252,7 +254,7 @@ class EstadoApp extends ChangeNotifier {
       _limpiar('hojas', r.hojas);
     }
     recetas.removeWhere((r) => r.id == id);
-    pastelesPorReceta.remove(id);
+    quitarSobrantes(pastelesPorReceta, id, null);
     for (final m in modelos.where((m) => m.recetaId == id)) {
       m.recetaId = null;
     }
@@ -281,6 +283,8 @@ class EstadoApp extends ChangeNotifier {
         copia.precio = viejo?.precio;
         copia.imagen = viejo?.imagen;
         copia.hojas = [...?viejo?.hojas];
+        copia.tamanoBase = viejo?.tamanoBase ?? '';
+        copia.tamanos = [...?viejo?.tamanos];
         guardarSinAviso(copia);
       } else {
         guardarSinAviso(r);
@@ -307,11 +311,12 @@ class EstadoApp extends ChangeNotifier {
 
   int get totalPasteles => pastelesPorReceta.values.fold(0, (a, b) => a + b);
 
-  void ponerPasteles(String recetaId, int n) {
+  /// [clave]: la de [claveCompra].
+  void ponerPasteles(String clave, int n) {
     if (n <= 0) {
-      pastelesPorReceta.remove(recetaId);
+      pastelesPorReceta.remove(clave);
     } else {
-      pastelesPorReceta[recetaId] = n.clamp(1, 99);
+      pastelesPorReceta[clave] = n.clamp(1, 99);
     }
     _cambio();
   }
