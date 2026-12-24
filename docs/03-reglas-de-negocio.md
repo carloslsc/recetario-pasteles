@@ -142,6 +142,7 @@ Estado: ✅ implementada en la versión preliminar · 🔜 pendiente (requiere b
 | RN-CLI-02 | El cliente ve **solo** la marca, nombre, foto, modelo 3D, descripción, precio y alérgenos. Nunca ingredientes, pasos, notas, costo ni la hoja original: la base no se los entrega. | ✅ | `receta_compartida()` |
 | RN-CLI-03 | Cada enlace lleva una clave aleatoria (UUID) después de «#». Solo da lectura de esa receta y se puede desactivar. | ✅ | `compartidos`, `enlaceCliente` |
 | RN-CLI-06 | «Enviar por WhatsApp» abre WhatsApp con el mensaje listo (marca, nombre y enlace). La app no envía nada por su cuenta ni guarda teléfonos. | ✅ | `enlaceWhatsApp` |
+| RN-CLI-07 | La tarjeta del cliente tiene fondo `#EFE6DB` sobre una página crema más clara (`#FAF6F0`); sus textos contrastan al menos 4.5:1. | ✅ | `web/cliente.html`, `logic/marca.dart` |
 | RN-CLI-05 | Si hay foto y modelo 3D, se ve la foto con el botón «Ver en 3D»; si solo hay modelo, se abre directo. Si el modelo no carga, vuelve la foto. | ✅ | `cliente.js` |
 | RN-CLI-04 | Fotos: JPG, PNG o WebP, máx. 5 MB, reducidas a 1600 px y sin datos ocultos. Son visibles para quien tenga su dirección exacta, aun después de dejar de compartir. | ✅ | bucket `fotos` |
 
@@ -151,7 +152,7 @@ Estado: ✅ implementada en la versión preliminar · 🔜 pendiente (requiere b
 |---|---|---|---|
 | RN-MAR-01 | Un logo y un nombre (máx. 60) por cuenta, opcionales. Aparecen en todos los enlaces compartidos, también en los ya enviados. | ✅ | `ajustes_screen.dart`, tabla `ajustes` |
 | RN-MAR-02 | 8 fuentes para el nombre, con los archivos en la propia página (no se piden a Google desde la página del cliente). | ✅ | `FuenteMarca`, `web/fuentes/` |
-| RN-MAR-03 | Color de una paleta o `#RRGGBB`. Si se lee mal sobre blanco (contraste < 3) se avisa, sin impedirlo. | ✅ | `logic/marca.dart` |
+| RN-MAR-03 | Color de una paleta o `#RRGGBB`. Si se lee mal sobre la tarjeta del cliente (contraste < 3) se avisa, sin impedirlo. | ✅ | `logic/marca.dart` |
 | RN-MAR-04 | El dueño agrega y quita alérgenos del catálogo (máx. 40, sin repetidos). Los propios se sugieren al escanear si su nombre aparece en los ingredientes. El editor y el filtro «Sin …» ofrecen el catálogo más los que ya usan las recetas; acentos y mayúsculas no cuentan. | ✅ | `logic/alergenos.dart`, `ajustes_screen.dart` |
 | RN-MAR-05 | Quitar un alérgeno del catálogo **no lo borra de las recetas** que lo usan ni de sus enlaces. | ✅ | `opcionesAlergenos` |
 

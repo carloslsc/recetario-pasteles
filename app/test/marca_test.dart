@@ -1,4 +1,6 @@
 // Ajustes de la marca (RN-MAR).
+import 'dart:io';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:recetario/logic/alergenos.dart';
@@ -17,8 +19,18 @@ void main() {
   test('RN-MAR-03: color válido y legible', () {
     expect(normalizarColor(' 9c1249'), '#9C1249');
     expect(normalizarColor('rojo'), isNull);
-    expect(seLeeSobreBlanco('#9C1249'), isTrue);
-    expect(seLeeSobreBlanco('#FFEB3B'), isFalse);
+    expect(seLeeEnTarjeta('#9C1249'), isTrue);
+    expect(seLeeEnTarjeta('#FFEB3B'), isFalse);
+  });
+
+  test('RN-CLI-07: los textos de la página del cliente se leen sobre su fondo', () {
+    final css = File('web/cliente.html').readAsStringSync();
+    expect(css, contains('margin: 0 auto; background: ${fondoTarjetaCliente.toLowerCase()};'));
+    String color(String regla) => RegExp('${RegExp.escape(regla)} \\{[^}]*[ ;]color: (#[0-9a-f]{6})').firstMatch(css)![1]!;
+    for (final r in ['body', '#precio', '.nota', '#aviso']) {
+      expect(contraste(color(r), fondoTarjetaCliente), greaterThanOrEqualTo(4.5), reason: r);
+    }
+    expect(contraste(color('li'), '#fffaf2'), greaterThanOrEqualTo(4.5));
   });
 
   test('RN-MAR-04/05: sugerencias según el catálogo y sin perder los ya usados', () {

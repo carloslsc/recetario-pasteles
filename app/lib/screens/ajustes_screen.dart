@@ -170,7 +170,7 @@ class _AjustesScreenState extends State<AjustesScreen> {
           errorText: colorValido ? null : 'Escribe un color como #9C1249.',
         ),
       ),
-      if (!seLeeSobreBlanco(a.color)) ...[
+      if (!seLeeEnTarjeta(a.color)) ...[
         const SizedBox(height: 10),
         const Aviso(texto: 'Este color es muy claro: tus clientes leerán el nombre con dificultad.', tipo: 'ambar', icono: Icons.visibility_off_outlined),
       ],
@@ -207,6 +207,7 @@ class _AjustesScreenState extends State<AjustesScreen> {
       const SizedBox(height: 8),
       Card(
         clipBehavior: Clip.antiAlias,
+        color: colorDeHex(fondoTarjetaCliente),
         child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
           Padding(
             padding: const EdgeInsets.all(20),
@@ -222,7 +223,7 @@ class _AjustesScreenState extends State<AjustesScreen> {
               ),
             ]),
           ),
-          Container(height: 150, color: Paleta.crema, child: const Icon(Icons.cake_outlined, size: 56, color: Paleta.tenue)),
+          Container(height: 150, color: const Color(0xFFE4D8CA), child: const Icon(Icons.cake_outlined, size: 56, color: Paleta.tenue)),
           Padding(
             padding: const EdgeInsets.all(20),
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
