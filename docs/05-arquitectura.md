@@ -46,7 +46,7 @@ No hay API propia en Node.js: la app usa la API REST que genera Supabase, median
 |---|---|
 | `RepositorioNube` → `RepositorioSupabase` | ✅ recetas, despensa y compras |
 | `ServicioSesion` → `ServicioSesionSupabase` | ✅ correo y contraseña |
-| `ServicioEscaneoSimulado` | 🔜 Edge Function que llama a Claude (la clave solo vive ahí) |
+| `ServicioEscaneoOcr` → `web/ocr/lector.js` | ✅ OCR en el navegador · 🔜 ML Kit en Android/iOS · opcional: Edge Function con Claude (la clave solo vive ahí) |
 | `crearUrlLocal` (blob) para modelos | 🔜 Supabase Storage |
 | Video → modelo «pendiente» | 🔜 trabajo en el worker 3D |
 

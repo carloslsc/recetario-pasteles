@@ -7,7 +7,8 @@ Lee esto antes de cambiar algo. Es el índice del contexto del proyecto.
 App Flutter (web, Android, iOS; responsiva para teléfono, tablet/iPad mini y escritorio) para recetas de
 pasteles: escanear, catálogo, importar hojas, buscar, compras con checks y modelos 3D (subir propio o
 desde video). La app (v0.2) se publica en GitHub Pages y guarda en Supabase
-(`supabase/migrations/`); el escaneo real y el 3D en la nube están planeados.
+(`supabase/migrations/`); el escaneo usa OCR en el navegador (`app/web/ocr/`) y el 3D en la
+nube está planeado.
 
 ## Documentación (fuente de verdad)
 
@@ -53,5 +54,5 @@ desde una unidad corta (`subst R: <ruta>\app`, luego `cd R:\`).
 ## Mapa rápido de `app/lib`
 
 - `core/` unidades y texto · `models/` entidades · `logic/` reglas puras · `services/` integraciones
-  (Supabase, sesión, escaneo simulado, URL local) · `state/estado_app.dart` estado y persistencia · `ui/` tema y componentes ·
+  (Supabase, sesión, escaneo OCR, URL local) · `state/estado_app.dart` estado y persistencia · `ui/` tema y componentes ·
   `screens/` pantallas (`shell.dart` = navegación responsiva) · `data/datos_ejemplo.dart` datos iniciales.

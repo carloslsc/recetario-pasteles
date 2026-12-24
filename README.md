@@ -34,8 +34,8 @@ La conexión está en `app/lib/core/config.dart` (solo la clave pública).
 
 - ✅ Catálogo, detalle, editor, búsqueda, compras con checks, despensa, importar Excel/CSV con revisión,
   visor 3D, subir GLB/glTF.
-- 🧪 Simulado: la lectura del escaneo (la cámara y la pantalla de revisión sí funcionan), el modelo 3D desde
-  video, y los modelos subidos se pierden al recargar.
+- ✅ Escanear recetas en la versión web: OCR gratuito en el navegador (la foto no se envía). Falla con apuntes a mano.
+- 🧪 Simulado: el modelo 3D desde video, y los modelos subidos se pierden al recargar.
 
 ## Probar la conexión con Supabase
 

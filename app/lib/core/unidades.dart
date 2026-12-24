@@ -42,8 +42,8 @@ enum Unidad {
       'ml': Unidad.ml, 'mililitro': Unidad.ml, 'mililitros': Unidad.ml,
       'l': Unidad.l, 'lt': Unidad.l, 'litro': Unidad.l, 'litros': Unidad.l,
       'taza': Unidad.taza, 'tazas': Unidad.taza, 'tz': Unidad.taza,
-      'cda': Unidad.cda, 'cucharada': Unidad.cda, 'cucharadas': Unidad.cda,
-      'cdta': Unidad.cdta, 'cucharadita': Unidad.cdta, 'cucharaditas': Unidad.cdta,
+      'cda': Unidad.cda, 'cdas': Unidad.cda, 'cucharada': Unidad.cda, 'cucharadas': Unidad.cda,
+      'cdta': Unidad.cdta, 'cdtas': Unidad.cdta, 'cucharadita': Unidad.cdta, 'cucharaditas': Unidad.cdta,
       'pza': Unidad.pza, 'pzas': Unidad.pza, 'pieza': Unidad.pza, 'piezas': Unidad.pza,
       'u': Unidad.pza, 'unidad': Unidad.pza, 'unidades': Unidad.pza, 'lata': Unidad.pza, 'latas': Unidad.pza,
     };

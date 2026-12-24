@@ -3,6 +3,9 @@ import 'dart:typed_data';
 import 'package:flutter/material.dart';
 import 'package:image_picker/image_picker.dart';
 
+import '../logic/lectura_receta.dart' show LecturaVacia;
+import '../models/receta.dart';
+import '../services/lector_texto.dart' show lectorDisponible;
 import '../services/servicio_escaneo.dart';
 import '../ui/comunes.dart';
 import '../ui/tema.dart';
@@ -20,7 +23,7 @@ class EscanearScreen extends StatefulWidget {
 
 class _EscanearScreenState extends State<EscanearScreen> {
   static const maxPaginas = 5; // RN-ESC-01
-  final ServicioEscaneo servicio = ServicioEscaneoSimulado();
+  final ServicioEscaneo servicio = ServicioEscaneoOcr();
   final paginas = <Uint8List>[];
   bool procesando = false;
 
@@ -41,14 +44,28 @@ class _EscanearScreenState extends State<EscanearScreen> {
 
   Future<void> _procesar() async {
     setState(() => procesando = true);
-    final receta = await servicio.procesar(paginas);
+    final Receta receta;
+    try {
+      receta = await servicio.procesar(paginas);
+    } on LecturaVacia {
+      if (mounted) mostrarMensaje(context, 'No se encontró texto legible. Toma la foto más cerca, de frente y con buena luz.');
+      return;
+    } catch (_) {
+      if (mounted) mostrarMensaje(context, 'No se pudo leer la foto. Revisa tu conexión e inténtalo otra vez.');
+      return;
+    } finally {
+      if (mounted) setState(() => procesando = false);
+    }
     if (!mounted) return;
-    setState(() => procesando = false);
     final id = await Navigator.of(context).push<String>(MaterialPageRoute(
       builder: (_) => RecetaEditorScreen(
         receta: receta,
         modo: ModoEditor.revisarEscaneo,
-        imagenOriginal: Image.memory(paginas.first, fit: BoxFit.contain),
+        imagenOriginal: SingleChildScrollView(
+          child: Column(mainAxisSize: MainAxisSize.min, children: [
+            for (final p in paginas) Padding(padding: const EdgeInsets.only(bottom: 8), child: Image.memory(p)),
+          ]),
+        ),
       ),
     ));
     if (id != null && mounted) {
@@ -72,9 +89,11 @@ class _EscanearScreenState extends State<EscanearScreen> {
           const SizedBox(height: 16),
           const Aviso(
             tipo: 'ambar',
-            icono: Icons.science_outlined,
-            texto: 'Versión preliminar: la lectura de la receta está simulada hasta conectar la API de escaneo. '
-                'La foto y la pantalla de revisión ya funcionan.',
+            icono: Icons.fact_check_outlined,
+            texto: lectorDisponible
+                ? 'La foto se lee en tu dispositivo y no se envía a ningún lado. El texto impreso se lee mejor que los '
+                    'apuntes a mano: compara siempre las cantidades con tu hoja. La primera lectura tarda más.'
+                : 'La lectura de fotos solo está disponible en la versión web.',
           ),
           const SizedBox(height: 16),
           Container(
@@ -131,7 +150,7 @@ class _EscanearScreenState extends State<EscanearScreen> {
           if (paginas.isNotEmpty)
             FilledButton.icon(
               style: FilledButton.styleFrom(backgroundColor: Paleta.tinta, minimumSize: const Size.fromHeight(52)),
-              onPressed: procesando ? null : _procesar,
+              onPressed: procesando || !lectorDisponible ? null : _procesar,
               icon: procesando
                   ? const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white))
                   : const Icon(Icons.auto_awesome_outlined),

@@ -25,10 +25,10 @@ Tomar/elegir fotos (1–5) → Leer receta → Comprobar y editar → Guardar �
 
 1. Sección **Escanear**: «Tomar foto» (cámara) o «Elegir de la galería». Se pueden agregar hasta 5 páginas
    y quitar cualquiera (RN-ESC-01, RN-ESC-02). ✅
-2. «Leer receta» envía las páginas a `ServicioEscaneo.procesar()`. ✅ simulado
-   - Hoy: `ServicioEscaneoSimulado` devuelve una receta fija tras 1.4 s.
-   - Futuro 🔜: OCR en el dispositivo + `POST /escaneos` a la API, que usa Claude para estructurar el texto
-     y devuelve la receta con **confianza por campo** (RN-ESC-05).
+2. «Leer receta» pasa las páginas a `ServicioEscaneo.procesar()`. ✅ web
+   - `ServicioEscaneoOcr`: limpia la foto, lee el texto en el navegador y arma la receta con **confianza por
+     campo** (RN-ESC-05, RN-ESC-08, RN-ESC-09, RN-ESC-10).
+   - Si no hay texto legible, avisa y conserva las fotos. En Android/iOS todavía no está disponible 🔜.
 3. **Comprobar y editar** (`RecetaEditorScreen`, modo `revisarEscaneo`): ✅
    - Aviso con el número de campos por revisar; los dudosos (confianza < 0.8) en amarillo con el texto leído
      («Se leyó: …») (RN-ESC-03, RN-UI-05).

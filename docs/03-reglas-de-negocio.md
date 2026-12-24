@@ -63,9 +63,13 @@ Estado: ✅ implementada en la versión preliminar · 🔜 pendiente (requiere b
 | RN-ESC-02 | La imagen se reduce a máx. 2400 px de ancho y calidad 85 antes de procesar. | ✅ | `ImagePicker` |
 | RN-ESC-03 | Cada campo leído trae una **confianza** (0–1). Por debajo de **0.8** se marca en amarillo para revisar. Un ingrediente sin cantidad legible queda con cantidad 0 y confianza baja. | ✅ | `umbralConfianza`, `parsearIngrediente` |
 | RN-ESC-04 | **Nada se guarda sin pasar por «Comprobar y editar».** Al guardar, el usuario confirma los campos y la confianza pasa a 1. | ✅ | `receta_editor_screen.dart` |
-| RN-ESC-05 | La lectura real se hace en 2 capas: OCR en el dispositivo (ML Kit / Apple Vision) + estructuración con Claude en la API. La clave de Claude **solo** vive en el backend. | 🔜 | API `/escaneos` |
+| RN-ESC-05 | La foto se lee **gratis y en el dispositivo** con OCR (Tesseract, español) y no se envía a ningún servidor. Reglas propias ordenan el texto en receta. Solo web; en Android/iOS 🔜 (ML Kit / Apple Vision). Opción futura: Claude en una Edge Function, con la clave **solo** en el backend. | ✅ web | `web/ocr/lector.js`, `lectura_receta.dart` |
 | RN-ESC-06 | La foto original se guarda comprimida (~300 KB) junto a la receta para compararla después. | 🔜 | API + Storage |
 | RN-ESC-07 | Validaciones de sentido común antes de mostrar: temperatura 100–260 °C, cantidades razonables (mismas de RN-REC). | ✅ | `validarReceta` |
+| RN-ESC-08 | Antes de leer se quitan sombras y manchas de luz, y la imagen se lleva a 1300 px en su lado corto. | ✅ | `lector.js` |
+| RN-ESC-09 | Los errores de lectura se corrigen con un vocabulario de repostería («Acette» → «Aceite»). Un ingrediente con palabras adivinadas o desconocidas queda **por revisar**. Alérgenos sugeridos según ingredientes, siempre por confirmar. | ✅ | `lectura_receta.dart` |
+| RN-ESC-10 | Los ingredientes «c/n» (cantidad necesaria) no llevan número: van a las **notas**. Lo ilegible también, como «Texto poco claro». | ✅ | `lectura_receta.dart` |
+| RN-ESC-11 | Si el número no concuerda con la unidad («4 cucharadita», «1 tazas»), el ingrediente queda **por revisar**: el lector confunde 1 con 4. | ✅ | `lectura_receta.dart` |
 
 ## RN-IMP · Importación desde hojas
 

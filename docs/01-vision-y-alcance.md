@@ -26,7 +26,7 @@ Un **recetario de pasteles** para web, teléfono y tablet (incluido iPad mini) q
 | Incluido | Fuera (siguientes fases) |
 |---|---|
 | Catálogo, detalle, editor y validaciones | Cuentas de usuario y sincronización |
-| Escaneo con cámara/galería + pantalla de revisión (lectura **simulada**) | Lectura real con OCR + Claude |
+| Escaneo con cámara/galería + pantalla de revisión (OCR gratuito en web) | OCR en Android/iOS; lectura con Claude (opcional) |
 | Importar .xlsx/.csv con mapeo de columnas y revisión | Google Sheets, foto de hoja |
 | Compras con checks y despensa | Compartir lista |
 | Búsqueda con filtros | — |

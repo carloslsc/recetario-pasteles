@@ -164,7 +164,7 @@ class _RecetaEditorScreenState extends State<RecetaEditorScreen> {
                 child: Aviso(
                   tipo: 'ambar',
                   icono: Icons.fact_check_outlined,
-                  texto: '$porRevisar ${porRevisar == 1 ? 'campo' : 'campos'} por revisar. Están marcados en amarillo; compáralos con la foto.',
+                  texto: '$porRevisar ${porRevisar == 1 ? 'campo' : 'campos'} por revisar. Están marcados en amarillo; compáralos con la foto y comprueba también las cantidades.',
                   accion: widget.imagenOriginal == null
                       ? null
                       : TextButton(
@@ -215,6 +215,11 @@ class _RecetaEditorScreenState extends State<RecetaEditorScreen> {
             ]),
             const SizedBox(height: 16),
             const Text('Alérgenos', style: TextStyle(fontWeight: FontWeight.w600)),
+            if (_revisar('alergenos'))
+              const Padding(
+                padding: EdgeInsets.only(top: 4),
+                child: Text('Sugeridos según los ingredientes leídos. Confírmalos.', style: TextStyle(color: Paleta.ambar, fontSize: 13)),
+              ),
             const SizedBox(height: 8),
             Wrap(spacing: 8, runSpacing: 8, children: [
               for (final a in alergenosConocidos)
@@ -243,6 +248,12 @@ class _RecetaEditorScreenState extends State<RecetaEditorScreen> {
             ),
             const SizedBox(height: 24),
             Text('Pasos (${w.pasos.where((p) => p.trim().isNotEmpty).length})', style: titulo(18)),
+            if (w.camposPorRevisar.contains('pasos'))
+              const Padding(
+                padding: EdgeInsets.only(top: 6),
+                child: Text('Hay palabras que se leyeron con poca claridad. Compara los pasos con la foto.',
+                    style: TextStyle(color: Paleta.ambar, fontSize: 13)),
+              ),
             const SizedBox(height: 10),
             for (var i = 0; i < w.pasos.length; i++)
               Padding(
