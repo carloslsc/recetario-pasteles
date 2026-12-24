@@ -36,4 +36,8 @@ jobs:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
           PROYECTO: ${{ vars.CLOUDFLARE_PROYECTO }}
-        run: npx --yes wrangler@4 pages deploy build/web --project-name="$PROYECTO" --branch=main
+        run: |
+          # La primera vez crea el proyecto. Si ya existe, este comando falla y se sigue; si falla por otra
+          # causa (permisos, cuenta), también fallará la publicación de abajo y se verá el error.
+          npx --yes wrangler@4 pages project create "$PROYECTO" --production-branch=main || true
+          npx --yes wrangler@4 pages deploy build/web --project-name="$PROYECTO" --branch=main

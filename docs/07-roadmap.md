@@ -14,22 +14,48 @@
 
 ## Lista de pendientes (pedidos del dueño, dic 2026)
 
-En el orden recomendado; el dueño va a agregar más antes de seguir. Al empezar uno, escribir antes sus
-reglas en `03` y su flujo en `02`.
+Al empezar uno, escribir antes sus reglas en `03` y su flujo en `02`. Los números no cambian; el orden
+dentro de cada tabla es el recomendado.
+
+### Seguridad
+
+| # | Pendiente | Qué incluye | Quién |
+|---|---|---|---|
+| P15 | **Cerrar el registro de cuentas** | Supabase → Authentication → Sign In / Providers → apagar «Allow new users to sign up». Abierto al 24 dic 2026 | Dueño |
+| P16 | **Cambiar la contraseña del recetario** | Menú ⋮ → Cambiar contraseña (la actual se compartió por chat) | Dueño |
+| P17 | **Verificación en dos pasos en las cuentas** | GitHub, Supabase, Cloudflare y Hosting México (dominio) | Dueño |
+| P3 | **Cloudflare Access en el recetario** | Código al correo antes de abrir el sitio privado | Ambos, después de P19 |
+| P1 | **Enlaces que caducan** | Fecha límite por enlace (propuesta: 30 días) y poder renovarlo | Desarrollo + SQL |
+| P4 | **Descargar copia** | Archivo con recetas, despensa, compras y gastos; opción para restaurarlo | Desarrollo |
+| P18 | **Verificación en dos pasos dentro de la app** | Aplazada por el dueño | — |
+
+### Dominio y páginas públicas
+
+Decidido: solo hay dominio (Hosting México), sin hosting; se usa Cloudflare Pages gratis y Supabase, sin servidor propio.
+
+| # | Pendiente | Qué incluye | Quién |
+|---|---|---|---|
+| P19 | **Recetario en Cloudflare Pages** | Cuenta, token en GitHub Secrets y variable `CLOUDFLARE_PROYECTO`; el workflow `cloudflare.yml` crea el proyecto y publica | Dueño, con instrucciones |
+| P20 | **Conectar el dominio** | Agregarlo a Cloudflare (plan Free) y cambiar los nameservers en Hosting México. Antes, revisar si ya tiene correos o página | Dueño |
+| P14 | **Catálogo para clientes** | Página pública con los pasteles marcados «Mostrar en el catálogo» y detalle como `cliente.html`. Por definir: botón «Pedir por WhatsApp» y número | Desarrollo + SQL |
+| P2 | **Dos sitios separados** | `dominio` = catálogo y detalle; `app.dominio` = recetario privado. Los enlaces de cliente deben usar el dominio público | Desarrollo, después de P14 y P20 |
+| P21 | **Apagar GitHub Pages** | Al final; antes, decidir qué pasa con los enlaces ya enviados, que apuntan ahí | Ambos |
+
+### Funciones
 
 | # | Pendiente | Qué incluye | Depende de |
 |---|---|---|---|
-| P1 | **Enlaces que caducan** | Fecha límite por enlace (propuesta: 30 días) y poder renovarlo | SQL |
-| P2 | **Dos sitios en Cloudflare Pages** | Uno solo con la página del cliente y otro con el catálogo. Apagar GitHub Pages al final | Cuenta del dueño |
-| P3 | **Cloudflare Access en el catálogo** | Código al correo antes de abrir el sitio de administración | P2 |
-| P4 | **Descargar copia** | Archivo con recetas, despensa y compras; opción para restaurarlo | — |
-| P10 | **Mejorar el escáner** | Propuesta: cambiar Tesseract por PaddleOCR (PP-OCRv5 latino) en el navegador, gratis y sin servidor. En las 2 hojas de prueba leyó bien todas las cantidades impresas (medido en PC, falta en navegador y teléfono) | Decisión del dueño |
-| P11 | **Modelo 3D desde video** | Servidor con GPU (RN-3D-04, RN-3D-08) | Presupuesto |
-| P12 | **Modelo 3D desde fotos** | Propuesta: Edge Function + API de pago por modelo; alternativa gratis: app de fotogrametría y subir el GLB | Decisión del dueño |
 | P13 | **Confirmar al eliminar de la despensa** | Mensaje «Se quitará de tu despensa junto con su precio. Tus gastos en Administrador no cambian». Propuesta: no borrar los gastos | Decisión del dueño |
-| P14 | **Dominio propio y catálogo para clientes** | Página pública con los pasteles que el dueño marque y detalle como el actual (`cliente.html`). Archivos estáticos + Supabase, sin servidor propio; propuesta: alojarlos en el cPanel del dueño | Decisión del dueño, datos del dominio y SQL |
+| P10 | **Mejorar el escáner** | Propuesta: cambiar Tesseract por PaddleOCR (PP-OCRv5 latino) en el navegador, gratis y sin servidor. En las 2 hojas de prueba leyó bien todas las cantidades impresas (medido en PC, falta en navegador y teléfono) | Decisión del dueño |
+| P22 | **Tazas a gramos** | Tabla de peso por taza para que un ingrediente no salga en dos líneas de Compras | Decisión del dueño |
+| P23 | **Otros gastos operativos** | Anotar gas, luz, empaques y mano de obra en Administrador | Decisión del dueño + SQL |
+| P12 | **Modelo 3D desde fotos** | Propuesta: Edge Function + API de pago por modelo; alternativa gratis: app de fotogrametría y subir el GLB | Decisión del dueño |
+| P11 | **Modelo 3D desde video** | Servidor con GPU (RN-3D-04, RN-3D-08) | Presupuesto |
 
-Aplazado por el dueño: verificación en dos pasos.
+### Pruebas con la cuenta y el teléfono reales (dueño)
+
+Guardar un alérgeno, un gasto y una fecha de compra; subir logo, foto y modelo 3D; enviar un enlace por
+WhatsApp; escanear con la cámara.
 
 Hecho: fondo de la tarjeta del cliente; vista de administrador con gastos; ajustes de marca; catálogo de alérgenos; enviar por WhatsApp; marca y modelo 3D en la página del cliente; modelos 3D y hoja original en la nube; PDF y varias fotos en el escáner; descripción, precio y foto para el cliente, con icono si faltan;
 enlace de solo lectura; login una vez por dispositivo; cambiar contraseña.
