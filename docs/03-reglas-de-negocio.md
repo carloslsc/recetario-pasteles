@@ -138,6 +138,7 @@ Estado: ✅ implementada en la versión preliminar · 🔜 pendiente (requiere b
 | RN-CLI-01 | Descripción para el cliente (máx. 600) y precio **no son obligatorios al guardar**. Si faltan, el catálogo muestra un icono; para compartir sí se piden. | ✅ | `faltaParaCliente`, `IconoPorCompletar` |
 | RN-CLI-02 | El cliente ve **solo** la marca, nombre, foto, modelo 3D, descripción, precio y alérgenos. Nunca ingredientes, pasos, notas, costo ni la hoja original: la base no se los entrega. | ✅ | `receta_compartida()` |
 | RN-CLI-03 | Cada enlace lleva una clave aleatoria (UUID) después de «#». Solo da lectura de esa receta y se puede desactivar. | ✅ | `compartidos`, `enlaceCliente` |
+| RN-CLI-06 | «Enviar por WhatsApp» abre WhatsApp con el mensaje listo (marca, nombre y enlace). La app no envía nada por su cuenta ni guarda teléfonos. | ✅ | `enlaceWhatsApp` |
 | RN-CLI-05 | Si hay foto y modelo 3D, se ve la foto con el botón «Ver en 3D»; si solo hay modelo, se abre directo. Si el modelo no carga, vuelve la foto. | ✅ | `cliente.js` |
 | RN-CLI-04 | Fotos: JPG, PNG o WebP, máx. 5 MB, reducidas a 1600 px y sin datos ocultos. Son visibles para quien tenga su dirección exacta, aun después de dejar de compartir. | ✅ | bucket `fotos` |
 

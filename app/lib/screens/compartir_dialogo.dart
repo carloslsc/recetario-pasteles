@@ -47,6 +47,18 @@ Future<void> compartirReceta(BuildContext context, Receta r) async {
           const SizedBox(height: 14),
           Wrap(spacing: 8, runSpacing: 8, children: [
             FilledButton.icon(
+              style: FilledButton.styleFrom(backgroundColor: Paleta.verde),
+              onPressed: () async {
+                final abierto = await launchUrl(
+                  enlaceWhatsApp(nombre: r.nombre, empresa: estado.ajustes.empresa, enlace: enlace),
+                  mode: LaunchMode.externalApplication,
+                );
+                if (!abierto && context.mounted) mostrarMensaje(context, 'No se pudo abrir WhatsApp. Copia el enlace y pégalo en el chat.');
+              },
+              icon: const Icon(Icons.chat_outlined),
+              label: const Text('Enviar por WhatsApp'),
+            ),
+            FilledButton.icon(
               onPressed: () async {
                 await Clipboard.setData(ClipboardData(text: enlace));
                 if (c.mounted) Navigator.pop(c);

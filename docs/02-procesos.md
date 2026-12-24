@@ -112,7 +112,7 @@ Elegir archivo → Relacionar columnas → Comprobar y editar → Importar
 
 1. En el editor, sección «Para el cliente»: descripción, precio y foto. Se pueden dejar para después (RN-CLI-01). ✅
 2. En el catálogo, un icono ámbar señala las recetas sin descripción o precio. ✅
-3. Detalle → «Compartir»: si falta algo pide completarlo; si no, muestra el enlace para copiarlo o verlo. ✅
+3. Detalle → «Compartir»: si falta algo pide completarlo; si no, muestra el enlace para enviarlo por WhatsApp, copiarlo o verlo (RN-CLI-06). ✅
 4. El cliente abre `cliente.html#<clave>` sin cuenta y solo ve lo permitido (RN-CLI-02). ✅
 5. «Dejar de compartir» o borrar la receta desactiva el enlace (RN-CLI-03). ✅
 6. Arriba ve el logo y el nombre de la empresa (RN-MAR); si hay modelo 3D, puede girarlo (RN-CLI-05). ✅

@@ -37,6 +37,16 @@ void main() {
     expect(enlaceCliente(Uri.parse('https://x.pages.dev/?a=1'), 'abc'), 'https://x.pages.dev/cliente.html#abc');
   });
 
+  test('RN-CLI-06: el mensaje de WhatsApp conserva acentos, símbolos y la clave del enlace', () {
+    const enlace = 'https://x.pages.dev/cliente.html#abc';
+    final u = enlaceWhatsApp(nombre: 'Panqué & limón #1', empresa: ' Dulce Hogar ', enlace: enlace);
+    expect(u.host, 'wa.me');
+    expect(u.hasFragment, isFalse);
+    expect(u.toString(), isNot(contains('+')));
+    expect(u.queryParameters['text'], 'Hola, te comparto este pastel de Dulce Hogar: Panqué & limón #1\n$enlace');
+    expect(enlaceWhatsApp(nombre: 'Flan', empresa: '', enlace: enlace).queryParameters['text'], startsWith('Hola, te comparto este pastel: Flan'));
+  });
+
   test('la página para clientes usa la misma conexión que la app', () {
     final js = File('web/cliente.js').readAsStringSync();
     expect(js, contains(supabaseUrl));
@@ -74,6 +84,7 @@ void main() {
       await tester.tap(find.byTooltip('Compartir con un cliente'));
       await tester.pumpAndSettle();
       expect(find.textContaining('cliente.html#11111111'), findsOneWidget);
+      expect(find.text('Enviar por WhatsApp'), findsOneWidget);
       await tester.tap(find.text('Dejar de compartir'));
       await tester.pumpAndSettle();
       expect(nube.llamadas, ['guardar recetas Pastel de prueba', 'compartir a', 'dejar a']);
