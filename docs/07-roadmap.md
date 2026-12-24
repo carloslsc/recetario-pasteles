@@ -49,6 +49,8 @@ Decidido: solo hay dominio (Hosting México), sin hosting; se usa Cloudflare Pag
 | P10 | **Mejorar el escáner** | Propuesta: cambiar Tesseract por PaddleOCR (PP-OCRv5 latino) en el navegador, gratis y sin servidor. En las 2 hojas de prueba leyó bien todas las cantidades impresas (medido en PC, falta en navegador y teléfono) | Decisión del dueño |
 | P22 | **Tazas a gramos** | Tabla de peso por taza para que un ingrediente no salga en dos líneas de Compras | Decisión del dueño |
 | P23 | **Otros gastos operativos** | Anotar gas, luz, empaques y mano de obra en Administrador | Decisión del dueño + SQL |
+| P24 | **Ordenar ingredientes arrastrando** | En el editor de recetas (nueva, editar y revisión del escaneo), arrastrar cada ingrediente para cambiar el orden en que se muestra; que funcione con el dedo y con teclado | — |
+| P25 | **Sección de rellenos** | Que la receta separe los ingredientes del relleno en su propia sección. Al escanear, si la hoja trae un título como «Relleno», lo que sigue va ahí, por confirmar en la revisión (RN-ESC-04). Compras sigue sumando todo. Por definir: si también se separan glaseado y decoración, y los pasos | Decisión del dueño; revisar si requiere SQL |
 | P12 | **Modelo 3D desde fotos** | Propuesta: Edge Function + API de pago por modelo; alternativa gratis: app de fotogrametría y subir el GLB | Decisión del dueño |
 | P11 | **Modelo 3D desde video** | Servidor con GPU (RN-3D-04, RN-3D-08) | Presupuesto |
 
