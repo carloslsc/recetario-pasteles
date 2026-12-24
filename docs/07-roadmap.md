@@ -26,6 +26,8 @@ reglas en `03` y su flujo en `02`.
 | P10 | **Mejorar el escáner** | Propuesta: cambiar Tesseract por PaddleOCR (PP-OCRv5 latino) en el navegador, gratis y sin servidor. En las 2 hojas de prueba leyó bien todas las cantidades impresas (medido en PC, falta en navegador y teléfono) | Decisión del dueño |
 | P11 | **Modelo 3D desde video** | Servidor con GPU (RN-3D-04, RN-3D-08) | Presupuesto |
 | P12 | **Modelo 3D desde fotos** | Propuesta: Edge Function + API de pago por modelo; alternativa gratis: app de fotogrametría y subir el GLB | Decisión del dueño |
+| P13 | **Confirmar al eliminar de la despensa** | Mensaje «Se quitará de tu despensa junto con su precio. Tus gastos en Administrador no cambian». Propuesta: no borrar los gastos | Decisión del dueño |
+| P14 | **Dominio propio y catálogo para clientes** | Página pública con los pasteles que el dueño marque y detalle como el actual (`cliente.html`). Archivos estáticos + Supabase, sin servidor propio; propuesta: alojarlos en el cPanel del dueño | Decisión del dueño, datos del dominio y SQL |
 
 Aplazado por el dueño: verificación en dos pasos.
 
