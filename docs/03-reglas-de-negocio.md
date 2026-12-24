@@ -25,7 +25,7 @@ Estado: ✅ implementada en la versión preliminar · 🔜 pendiente (requiere b
 | ID | Regla | Estado | Dónde |
 |---|---|---|---|
 | RN-ING-01 | Un ingrediente de receta tiene: nombre, cantidad (> 0), unidad, texto original (opcional) y confianza (0–1). | ✅ | `models/receta.dart` |
-| RN-ING-02 | Dos ingredientes son «el mismo» si coinciden su **clave**: nombre sin acentos, en minúsculas y pasado por la tabla de sinónimos (ej. «maicena» = «fécula de maíz», «harina» = «harina de trigo», «huevo» = «huevos»). | ✅ | `core/texto.dart` → `claveIngrediente` |
+| RN-ING-02 | Dos ingredientes son «el mismo» si coinciden su **clave**: nombre sin acentos, en minúsculas, en singular («limones» = «limón») y pasado por la tabla de sinónimos (ej. «maicena» = «fécula de maíz», «harina» = «harina de trigo», «huevo» = «huevos»). | ✅ | `core/texto.dart` → `claveIngrediente` |
 | RN-ING-03 | La tabla de sinónimos crecerá con las correcciones del usuario (diccionario personal). | 🔜 | API |
 
 ## RN-REC · Recetas
@@ -96,9 +96,10 @@ Estado: ✅ implementada en la versión preliminar · 🔜 pendiente (requiere b
 | RN-COM-03 | Comprar = máx(0, necesitas − lo que hay en la despensa). Si comprar = 0, la línea va a «Ya tengo». | ✅ | `LineaCompra.comprar` |
 | RN-COM-04 | Costo aprox. de una línea = comprar × precio por unidad base de la despensa. Si no hay precio, no suma y se indica cuántas líneas no tienen precio. El total muestra solo lo **no marcado**. | ✅ | `compras_screen.dart` |
 | RN-COM-05 | Cada línea se puede marcar/desmarcar (check). Los checks se identifican por la clave de la línea y se guardan. | ✅ | `EstadoApp.alternarComprado` |
-| RN-COM-06 | «Guardar comprados en la despensa» suma a la despensa lo que se compró de cada línea marcada y borra los checks. | ✅ | `guardarCompradosEnDespensa` |
+| RN-COM-06 | «Guardar comprados en la despensa» suma a la despensa lo que se compró de cada línea marcada y borra los checks. El botón va arriba de la lista. | ✅ | `guardarCompradosEnDespensa` |
 | RN-COM-07 | Vaciar la lista pide confirmación. | ✅ | `compras_screen.dart` |
 | RN-COM-08 | Compartir / imprimir la lista. | 🔜 | — |
+| RN-COM-09 | Cada receta del catálogo y del buscador tiene un botón de carrito que suma 1 pastel a la lista y muestra cuántos lleva. | ✅ | `BotonCompras` |
 
 ## RN-DES · Despensa
 
@@ -107,6 +108,8 @@ Estado: ✅ implementada en la versión preliminar · 🔜 pendiente (requiere b
 | RN-DES-01 | Cada artículo tiene nombre, tipo (peso, volumen, piezas), cantidad en unidad base y precio aproximado opcional. | ✅ | `models/despensa.dart` |
 | RN-DES-02 | En pantalla se captura en kg / l / piezas y el precio por kg / l / pieza; internamente se guarda por g / ml / pza. | ✅ | `despensa_screen.dart` |
 | RN-DES-03 | Cantidad 0 = «Agotado» (se conserva el artículo para no perder su precio). | ✅ | `despensa_screen.dart` |
+| RN-DES-04 | El ingrediente se elige de los que usan las recetas (cada uno una vez, según RN-ING-02), con buscador, y solo en las medidas que usan las recetas. | ✅ | `logic/despensa.dart`, `despensa_screen.dart` |
+| RN-DES-05 | No se repite un ingrediente con el mismo tipo de medida: al elegir uno que ya está, se edita. Puede estar en dos medidas (peso y volumen) si las recetas lo usan así, porque no se convierten entre sí (RN-UNI-05). Repetidos anteriores se suman en Compras. | ✅ | `guardarItemDespensa`, `calcularCompras` |
 
 ## RN-3D · Modelos 3D
 

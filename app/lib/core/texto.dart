@@ -17,6 +17,7 @@ String normalizar(String texto) {
 }
 
 /// Sinónimos de ingredientes → nombre canónico normalizado.
+/// Las claves van en singular, como las deja `_singular`.
 /// Regla RN-ING-02: dos ingredientes con el mismo nombre canónico se suman en compras.
 const sinonimos = <String, String>{
   'maicena': 'fecula de maiz',
@@ -32,11 +33,21 @@ const sinonimos = <String, String>{
   'leche condensada azucarada': 'leche condensada',
   'polvo para hornear': 'polvo de hornear',
   'royal': 'polvo de hornear',
+  'azucar gla': 'azucar glass',
+  'azucar glase': 'azucar glass',
 };
 
-/// Clave para agrupar ingredientes (sin acentos + sinónimos).
+/// «limones» → «limon», «nueces» → «nuez», «fresas» → «fresa». Solo para comparar, no para mostrar.
+String _singular(String p) {
+  if (p.length <= 3 || !p.endsWith('s') || p.endsWith('ss')) return p;
+  if (RegExp(r'[aeiou]ces$').hasMatch(p)) return '${p.substring(0, p.length - 3)}z';
+  if (RegExp(r'[aeiou][lnr]es$').hasMatch(p)) return p.substring(0, p.length - 2);
+  return p.substring(0, p.length - 1);
+}
+
+/// Clave para agrupar ingredientes (sin acentos, en singular y con sinónimos).
 String claveIngrediente(String nombre) {
-  final n = normalizar(nombre);
+  final n = normalizar(nombre).split(' ').map(_singular).join(' ');
   return sinonimos[n] ?? n;
 }
 

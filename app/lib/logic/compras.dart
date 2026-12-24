@@ -45,7 +45,7 @@ List<LineaCompra> calcularCompras({
   required List<ItemDespensa> despensa,
 }) {
   final total = <String, double>{};
-  final nombres = <String, String>{};
+  final nombres = <String, String>{}; // por ingrediente: mismo nombre aunque se mida distinto
   final tipos = <String, TipoUnidad>{};
 
   for (final r in recetas) {
@@ -54,22 +54,28 @@ List<LineaCompra> calcularCompras({
     for (final ing in r.ingredientes) {
       final clave = claveLinea(ing.nombre, ing.unidad.tipo);
       total[clave] = (total[clave] ?? 0) + ing.unidad.aBase(ing.cantidad) * n;
-      nombres.putIfAbsent(clave, () => capitalizar(ing.nombre.trim()));
+      nombres.putIfAbsent(claveIngrediente(ing.nombre), () => capitalizar(ing.nombre.trim()));
       tipos[clave] = ing.unidad.tipo;
     }
   }
 
-  final porClave = {for (final d in despensa) claveLinea(d.nombre, d.tipo): d};
+  // Si la despensa trae un ingrediente repetido, se suma (RN-DES-05).
+  final tienes = <String, double>{};
+  final precios = <String, double>{};
+  for (final d in despensa) {
+    final clave = claveLinea(d.nombre, d.tipo);
+    tienes[clave] = (tienes[clave] ?? 0) + d.cantidadBase;
+    if (d.precioPorUnidadBase != null) precios.putIfAbsent(clave, () => d.precioPorUnidadBase!);
+  }
 
   final lineas = total.keys.map((clave) {
-    final d = porClave[clave];
     return LineaCompra(
       clave: clave,
-      nombre: nombres[clave]!,
+      nombre: nombres[clave.split('|').first]!,
       tipo: tipos[clave]!,
       necesitas: total[clave]!,
-      tienes: d?.cantidadBase ?? 0,
-      precioPorUnidadBase: d?.precioPorUnidadBase,
+      tienes: tienes[clave] ?? 0,
+      precioPorUnidadBase: precios[clave],
     );
   }).toList();
   lineas.sort((a, b) => a.nombre.compareTo(b.nombre));

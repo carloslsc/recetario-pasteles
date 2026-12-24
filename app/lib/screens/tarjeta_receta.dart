@@ -11,8 +11,7 @@ import 'receta_detalle_screen.dart';
 void abrirReceta(BuildContext context, String id) =>
     Navigator.of(context).push(MaterialPageRoute(builder: (_) => RecetaDetalleScreen(recetaId: id)));
 
-String resumenReceta(Receta r) =>
-    [formatearMinutos(r.tiempoTotalMin), '${r.porciones} porciones', r.dificultad.etiqueta].join(' · ');
+String resumenReceta(Receta r) => [formatearMinutos(r.tiempoTotalMin), '${r.porciones} porciones', r.dificultad.etiqueta].join(' · ');
 
 /// Foto del pastel; sin foto (o si no carga), la ilustración.
 class PortadaReceta extends StatelessWidget {
@@ -47,6 +46,38 @@ class IconoPorCompletar extends StatelessWidget {
         child: Icon(Icons.edit_note, color: Paleta.ambar, size: 20, semanticLabel: texto),
       ),
     );
+  }
+}
+
+/// Suma un pastel a la lista de compras sin abrir la receta (RN-COM-09).
+class BotonCompras extends StatelessWidget {
+  const BotonCompras({super.key, required this.receta, this.conTexto = false});
+  final Receta receta;
+  final bool conTexto;
+
+  @override
+  Widget build(BuildContext context) {
+    final estado = EstadoScope.of(context);
+    final n = estado.pastelesPorReceta[receta.id] ?? 0;
+    final icono = Badge(
+      isLabelVisible: n > 0,
+      label: Text('$n'),
+      backgroundColor: Paleta.acento,
+      child: const Icon(Icons.add_shopping_cart),
+    );
+    void agregar() {
+      estado.ponerPasteles(receta.id, n + 1);
+      mostrarMensaje(context, 'Se agregó 1 pastel de "${receta.nombre}" a compras.');
+    }
+
+    return conTexto
+        ? OutlinedButton.icon(onPressed: agregar, icon: icono, label: Text(n == 0 ? 'Agregar a compras' : 'Agregar otro'))
+        : IconButton(
+            tooltip: n == 0 ? 'Agregar a compras' : 'Agregar otro a compras (llevas $n)',
+            onPressed: agregar,
+            color: Paleta.acento,
+            icon: icono,
+          );
   }
 }
 
@@ -86,7 +117,10 @@ class FilaReceta extends StatelessWidget {
                 if (extra != null) ...[const SizedBox(height: 6), extra!],
               ]),
             ),
-            if (faltaParaCliente(receta).isNotEmpty) IconoPorCompletar(receta: receta),
+            Column(children: [
+              if (faltaParaCliente(receta).isNotEmpty) IconoPorCompletar(receta: receta),
+              BotonCompras(receta: receta),
+            ]),
           ]),
         ),
       ),
@@ -119,16 +153,22 @@ class TarjetaReceta extends StatelessWidget {
                 const Positioned(top: 8, left: 8, child: Icon(Icons.favorite, color: Paleta.acento, size: 22, semanticLabel: 'Favorita')),
             ]),
           ),
-          Padding(
-            padding: const EdgeInsets.fromLTRB(14, 12, 14, 14),
-            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Text(receta.nombre, maxLines: 2, overflow: TextOverflow.ellipsis, style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 15)),
-              const SizedBox(height: 4),
-              Text(resumenReceta(receta), style: const TextStyle(fontSize: 13, color: Paleta.tenue)),
-              const SizedBox(height: 4),
-              Text(receta.origen.etiqueta, style: const TextStyle(fontSize: 12, color: Paleta.tenue)),
-              if (extra != null) ...[const SizedBox(height: 6), extra!],
-            ]),
+          Expanded(
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(14, 12, 14, 14),
+              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                Text(receta.nombre,
+                    maxLines: 2, overflow: TextOverflow.ellipsis, style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 15)),
+                const SizedBox(height: 4),
+                Text(resumenReceta(receta), style: const TextStyle(fontSize: 13, color: Paleta.tenue)),
+                const SizedBox(height: 4),
+                Text(receta.origen.etiqueta, style: const TextStyle(fontSize: 12, color: Paleta.tenue)),
+                if (extra != null) ...[const SizedBox(height: 6), extra!],
+                const Spacer(),
+                const SizedBox(height: 10),
+                SizedBox(width: double.infinity, child: BotonCompras(receta: receta, conTexto: true)),
+              ]),
+            ),
           ),
         ]),
       ),
@@ -161,7 +201,8 @@ class ListaRecetas extends StatelessWidget {
               for (var j = 0; j < columnas; j++) ...[
                 if (j > 0) const SizedBox(width: 16),
                 Expanded(
-                  child: i + j < recetas.length ? TarjetaReceta(receta: recetas[i + j], extra: extra?.call(recetas[i + j])) : const SizedBox(),
+                  child:
+                      i + j < recetas.length ? TarjetaReceta(receta: recetas[i + j], extra: extra?.call(recetas[i + j])) : const SizedBox(),
                 ),
               ],
             ]),

@@ -132,6 +132,24 @@ class _ComprasScreenState extends State<ComprasScreen> {
         onSelectionChanged: (s) => setState(() => verYaTengo = s.first),
       ),
       const SizedBox(height: 8),
+      // RN-COM-06: arriba y siempre visible, para que la lista no se mueva al marcar.
+      if (!verYaTengo && porComprar.isNotEmpty) ...[
+        FilledButton.icon(
+          onPressed: marcados == 0
+              ? null
+              : () {
+                  final n = estado.guardarCompradosEnDespensa();
+                  mostrarMensaje(context, n == 1 ? 'Se guardó 1 ingrediente en tu despensa.' : 'Se guardaron $n ingredientes en tu despensa.');
+                },
+          icon: const Icon(Icons.kitchen),
+          label: Text(switch (marcados) {
+            0 => 'Marca lo que compraste para guardarlo',
+            1 => 'Guardar 1 comprado en la despensa',
+            _ => 'Guardar $marcados comprados en la despensa',
+          }),
+        ),
+        const SizedBox(height: 8),
+      ],
       if (lista.isEmpty)
         Padding(
           padding: const EdgeInsets.only(top: 8),
@@ -151,16 +169,6 @@ class _ComprasScreenState extends State<ComprasScreen> {
           ],
         ]),
       ),
-      const SizedBox(height: 14),
-      if (!verYaTengo && marcados > 0)
-        FilledButton.icon(
-          onPressed: () {
-            final n = estado.guardarCompradosEnDespensa();
-            mostrarMensaje(context, 'Se agregaron $n ingredientes a tu despensa.');
-          },
-          icon: const Icon(Icons.kitchen),
-          label: Text('Guardar $marcados comprados en la despensa'),
-        ),
     ]);
 
     return SingleChildScrollView(

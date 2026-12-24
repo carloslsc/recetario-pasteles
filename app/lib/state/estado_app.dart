@@ -3,8 +3,10 @@ import 'dart:convert';
 import 'package:flutter/widgets.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import '../core/texto.dart' show claveIngrediente;
 import '../data/datos_ejemplo.dart';
 import '../logic/compras.dart';
+import '../logic/despensa.dart';
 import '../logic/importacion.dart';
 import '../models/ajustes.dart';
 import '../models/despensa.dart';
@@ -74,7 +76,7 @@ class EstadoApp extends ChangeNotifier {
         r.modelo3dId = modelos.where((m) => m.recetaId == r.id).firstOrNull?.id;
       }
       pastelesPorReceta = {...d.pasteles};
-      comprados = {...d.comprados};
+      comprados = _clavesAlDia(d.comprados);
       _confirmado.addAll(_filasActuales());
       cargado = true;
     } catch (e) {
@@ -83,6 +85,12 @@ class EstadoApp extends ChangeNotifier {
     }
     _avisar();
   }
+
+  /// Los checks guardados con la clave anterior («fresas|masa») siguen valiendo (RN-ING-02).
+  static Set<String> _clavesAlDia(Iterable<String> claves) => {
+        for (final c in claves)
+          if (c.split('|') case [final nombre, final tipo]) '${claveIngrediente(nombre)}|$tipo' else c
+      };
 
   Map<String, Map<String, String>> _filasActuales() => {
         'recetas': {for (final r in recetas) r.id: jsonEncode(recetaAFila(r))},
@@ -145,7 +153,7 @@ class EstadoApp extends ChangeNotifier {
         despensa = (j['despensa'] as List).map((e) => ItemDespensa.fromJson(e as Map<String, dynamic>)).toList();
         modelos = (j['modelos'] as List).map((e) => Modelo3D.fromJson(e as Map<String, dynamic>)).toList();
         pastelesPorReceta = (j['compras'] as Map<String, dynamic>? ?? {}).map((k, v) => MapEntry(k, v as int));
-        comprados = ((j['comprados'] as List?) ?? []).cast<String>().toSet();
+        comprados = _clavesAlDia(((j['comprados'] as List?) ?? []).cast<String>());
         ajustes = Ajustes.fromJson(j['ajustes'] as Map<String, dynamic>? ?? {});
       } catch (_) {
         _cargarEjemplo();
@@ -314,7 +322,7 @@ class EstadoApp extends ChangeNotifier {
   int guardarCompradosEnDespensa() {
     var n = 0;
     for (final l in lineasCompra.where((l) => comprados.contains(l.clave) && l.comprar > 0)) {
-      final existente = despensa.where((d) => claveLinea(d.nombre, d.tipo) == l.clave).firstOrNull;
+      final existente = enDespensa(despensa, l.nombre, l.tipo);
       if (existente != null) {
         existente.cantidadBase += l.comprar;
       } else {
@@ -328,11 +336,16 @@ class EstadoApp extends ChangeNotifier {
   }
 
   // ---------- Despensa ----------
-  void guardarItemDespensa(ItemDespensa item, {ItemDespensa? reemplaza}) {
+  /// Devuelve false, sin guardar, si ese ingrediente ya está con la misma medida (RN-DES-05).
+  bool guardarItemDespensa(ItemDespensa item, {ItemDespensa? reemplaza}) {
+    final clave = claveLinea(item.nombre, item.tipo);
+    final esElMismo = reemplaza != null && claveLinea(reemplaza.nombre, reemplaza.tipo) == clave;
+    if (!esElMismo && enDespensa(despensa, item.nombre, item.tipo) != null) return false;
     if (reemplaza != null) despensa.remove(reemplaza);
     despensa.add(item);
     despensa.sort((a, b) => a.nombre.compareTo(b.nombre));
     _cambio();
+    return true;
   }
 
   void eliminarItemDespensa(ItemDespensa item) {

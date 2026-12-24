@@ -58,19 +58,21 @@ Elegir archivo → Relacionar columnas → Comprobar y editar → Importar
 ## P-COM · Administrar compras
 
 1. Sección **Compras** → «¿Qué vas a hornear?»: lista de recetas elegidas con contador de pasteles
-   (RN-COM-01). «Agregar receta» suma otra. ✅
+   (RN-COM-01). «Agregar receta» suma otra. También con el carrito de
+   cada receta en Inicio y Buscar (RN-COM-09). ✅
 2. La app calcula al instante (RN-COM-02, RN-COM-03, RN-UNI-05):
    `necesitas = Σ cantidad × pasteles` → `comprar = máx(0, necesitas − despensa)`. ✅
 3. Pestañas **Por comprar** y **Ya tengo**. Cada línea: necesitas, tienes, comprar y costo aprox. (RN-COM-04). ✅
 4. Marcar con **check** lo que vas comprando (RN-COM-05). El resumen muestra «marcados X de Y» y el costo
    de lo que falta. ✅
-5. «Guardar comprados en la despensa» (RN-COM-06) → la despensa sube y la lista se recalcula. ✅
+5. «Guardar comprados en la despensa», arriba de la lista (RN-COM-06) → la despensa sube y la lista se recalcula. ✅
 6. «Vaciar lista» con confirmación (RN-COM-07). ✅
 
 ## P-DES · Despensa
 
 1. Sección **Despensa** (o «Editar despensa» desde Compras). ✅
-2. Agregar / editar: nombre, tipo (peso, volumen, piezas), cantidad en kg / l / piezas y precio aprox.
+2. Agregar: elegir el ingrediente con el buscador (RN-DES-04); si ya está, se edita (RN-DES-05).
+   Luego, igual que al editar: tipo (peso, volumen, piezas), cantidad en kg / l / piezas y precio aprox.
    (RN-DES-01, RN-DES-02). ✅
 3. Eliminar desde el mismo diálogo. ✅
 

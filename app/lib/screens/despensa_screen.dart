@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 
+import '../core/texto.dart' show claveIngrediente;
 import '../core/unidades.dart';
+import '../logic/despensa.dart';
 import '../models/despensa.dart';
 import '../state/estado_app.dart';
 import '../ui/comunes.dart';
@@ -17,7 +19,7 @@ class DespensaScreen extends StatelessWidget {
     final items = [...estado.despensa]..sort((a, b) => a.nombre.compareTo(b.nombre));
     return Scaffold(
       floatingActionButton: FloatingActionButton.extended(
-        onPressed: () => _editar(context, null),
+        onPressed: () => _agregar(context),
         backgroundColor: Paleta.acento,
         foregroundColor: Colors.white,
         icon: const Icon(Icons.add),
@@ -72,10 +74,27 @@ class DespensaScreen extends StatelessWidget {
     };
   }
 
-  Future<void> _editar(BuildContext context, ItemDespensa? item) async {
+  /// Primero se elige el ingrediente; si ya está en la despensa, se edita ese (RN-DES-04, RN-DES-05).
+  Future<void> _agregar(BuildContext context) async {
+    final elegido = await _elegirIngrediente(context);
+    if (elegido == null || !context.mounted) return;
+    final despensa = EstadoScope.of(context).despensa;
+    final libre = elegido.tipos.where((t) => enDespensa(despensa, elegido.nombre, t) == null).firstOrNull;
+    await _editar(context, libre == null ? enDespensa(despensa, elegido.nombre, elegido.tipos.first) : null,
+        elegido: elegido, tipoInicial: libre);
+  }
+
+  Future<IngredienteConocido?> _elegirIngrediente(BuildContext context) => showDialog<IngredienteConocido>(
+        context: context,
+        builder: (_) => const _SelectorIngrediente(),
+      );
+
+  Future<void> _editar(BuildContext context, ItemDespensa? item, {IngredienteConocido? elegido, TipoUnidad? tipoInicial}) async {
     final estado = EstadoScope.of(context);
-    final nombre = TextEditingController(text: item?.nombre ?? '');
-    var tipo = item?.tipo ?? TipoUnidad.masa;
+    final conocidos = ingredientesDeRecetas(estado.recetas);
+    var nombre = item?.nombre ?? elegido!.nombre;
+    var tipo = item?.tipo ?? tipoInicial!;
+    String? error;
     final esGrande = item != null && item.tipo != TipoUnidad.piezas;
     final cantidad = TextEditingController(
       text: item == null ? '' : (esGrande ? (item.cantidadBase / 1000).toString() : item.cantidadBase.toStringAsFixed(0)),
@@ -89,23 +108,53 @@ class DespensaScreen extends StatelessWidget {
       context: context,
       builder: (c) => StatefulBuilder(builder: (c, set) {
         final unidadGrande = switch (tipo) { TipoUnidad.masa => 'kg', TipoUnidad.volumen => 'l', TipoUnidad.piezas => 'pzas' };
+        final usados = conocidos.where((i) => i.clave == claveIngrediente(nombre)).firstOrNull?.tipos ?? const <TipoUnidad>[];
+        // Se ofrecen las medidas que usan las recetas, más la que ya tenía.
+        final tipos = TipoUnidad.values.where((t) => t == tipo || usados.contains(t)).toList();
         return AlertDialog(
           title: Text(item == null ? 'Agregar a la despensa' : 'Editar ${item.nombre}'),
           content: SizedBox(
             width: 380,
             child: Column(mainAxisSize: MainAxisSize.min, children: [
-              TextField(controller: nombre, decoration: const InputDecoration(labelText: 'Ingrediente')),
-              const SizedBox(height: 12),
-              SegmentedButton<TipoUnidad>(
-                segments: const [
-                  ButtonSegment(value: TipoUnidad.masa, label: Text('Peso')),
-                  ButtonSegment(value: TipoUnidad.volumen, label: Text('Volumen')),
-                  ButtonSegment(value: TipoUnidad.piezas, label: Text('Piezas')),
-                ],
-                selected: {tipo},
-                showSelectedIcon: false,
-                onSelectionChanged: (s) => set(() => tipo = s.first),
+              InkWell(
+                borderRadius: BorderRadius.circular(12),
+                onTap: () async {
+                  final otro = await _elegirIngrediente(c);
+                  if (otro == null) return;
+                  set(() {
+                    nombre = otro.nombre;
+                    if (!otro.tipos.contains(tipo)) tipo = otro.tipos.first;
+                    error = null;
+                  });
+                },
+                child: InputDecorator(
+                  decoration: InputDecoration(
+                    labelText: 'Ingrediente',
+                    suffixIcon: const Icon(Icons.search, semanticLabel: 'Cambiar ingrediente'),
+                    errorText: error,
+                    errorMaxLines: 3,
+                  ),
+                  child: Text(nombre),
+                ),
               ),
+              if (tipos.length > 1) ...[
+                const SizedBox(height: 12),
+                SegmentedButton<TipoUnidad>(
+                  segments: [
+                    for (final t in tipos)
+                      ButtonSegment(
+                        value: t,
+                        label: Text(switch (t) { TipoUnidad.masa => 'Peso', TipoUnidad.volumen => 'Volumen', TipoUnidad.piezas => 'Piezas' }),
+                      ),
+                  ],
+                  selected: {tipo},
+                  showSelectedIcon: false,
+                  onSelectionChanged: (s) => set(() {
+                    tipo = s.first;
+                    error = null;
+                  }),
+                ),
+              ],
               const SizedBox(height: 12),
               TextField(
                 controller: cantidad,
@@ -132,15 +181,15 @@ class DespensaScreen extends StatelessWidget {
             TextButton(onPressed: () => Navigator.pop(c), child: const Text('Cancelar')),
             FilledButton(
               onPressed: () {
-                final n = nombre.text.trim();
                 final cant = leerCantidad(cantidad.text) ?? 0;
-                if (n.isEmpty || cant < 0) return;
+                if (cant < 0) return;
                 final factor = tipo == TipoUnidad.piezas ? 1 : 1000;
                 final pr = double.tryParse(precio.text.replaceAll(',', '.'));
-                estado.guardarItemDespensa(
-                  ItemDespensa(nombre: n, tipo: tipo, cantidadBase: cant * factor, precioPorUnidadBase: pr == null ? null : pr / factor),
+                final guardado = estado.guardarItemDespensa(
+                  ItemDespensa(nombre: nombre, tipo: tipo, cantidadBase: cant * factor, precioPorUnidadBase: pr == null ? null : pr / factor),
                   reemplaza: item,
                 );
+                if (!guardado) return set(() => error = 'Ya está en tu despensa con esa medida. Edita ese en la lista.');
                 Navigator.pop(c);
               },
               child: const Text('Guardar'),
@@ -148,6 +197,62 @@ class DespensaScreen extends StatelessWidget {
           ],
         );
       }),
+    );
+  }
+}
+
+/// Lista de ingredientes de las recetas, con buscador (RN-DES-04).
+class _SelectorIngrediente extends StatefulWidget {
+  const _SelectorIngrediente();
+
+  @override
+  State<_SelectorIngrediente> createState() => _SelectorIngredienteState();
+}
+
+class _SelectorIngredienteState extends State<_SelectorIngrediente> {
+  String texto = '';
+
+  @override
+  Widget build(BuildContext context) {
+    final estado = EstadoScope.of(context);
+    final todos = ingredientesDeRecetas(estado.recetas);
+    final lista = filtrarIngredientes(todos, texto);
+    return AlertDialog(
+      title: const Text('Elige un ingrediente'),
+      content: SizedBox(
+        width: 380,
+        height: 420,
+        child: todos.isEmpty
+            ? const Aviso(texto: 'Aquí aparecen los ingredientes de tus recetas. Primero agrega una receta.')
+            : Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+                TextField(
+                  autofocus: true,
+                  onChanged: (v) => setState(() => texto = v),
+                  decoration: const InputDecoration(labelText: 'Buscar ingrediente', prefixIcon: Icon(Icons.search)),
+                ),
+                const SizedBox(height: 8),
+                Expanded(
+                  child: lista.isEmpty
+                      ? const Aviso(texto: 'Ninguna receta usa ese ingrediente. Agrégalo primero en la receta.')
+                      : ListView.builder(
+                          itemCount: lista.length,
+                          itemBuilder: (_, n) {
+                            final i = lista[n];
+                            final tengo = [
+                              for (final d in estado.despensa)
+                                if (claveIngrediente(d.nombre) == i.clave) formatearBase(d.cantidadBase, d.tipo)
+                            ];
+                            return ListTile(
+                              title: Text(i.nombre),
+                              subtitle: tengo.isEmpty ? null : Text('En tu despensa: ${tengo.join(' y ')}'),
+                              onTap: () => Navigator.pop(context, i),
+                            );
+                          },
+                        ),
+                ),
+              ]),
+      ),
+      actions: [TextButton(onPressed: () => Navigator.pop(context), child: const Text('Cancelar'))],
     );
   }
 }
