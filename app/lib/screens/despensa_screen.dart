@@ -240,9 +240,12 @@ class DespensaScreen extends StatelessWidget {
           actions: [
             if (item != null)
               TextButton(
-                onPressed: () {
+                onPressed: () async {
+                  final si = await confirmar(c, 'Eliminar de la despensa',
+                      '«${item.nombre}» se quitará de tu despensa junto con su precio. Tus gastos en Administrador no cambian.');
+                  if (!si) return;
                   estado.eliminarItemDespensa(item);
-                  Navigator.pop(c);
+                  if (c.mounted) Navigator.pop(c);
                 },
                 child: const Text('Eliminar'),
               ),

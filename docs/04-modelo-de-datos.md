@@ -33,6 +33,7 @@
 | nombre | String | |
 | cantidad | double | > 0 |
 | unidad | Unidad | g, kg, ml, l, taza, cda, cdta, pza |
+| seccion | String | «Relleno», «Glaseado»…; vacío = masa o base |
 | textoOriginal | String? | lo que se leyó (escaneo/hoja) |
 | confianza | double | 0–1; < 0.8 = revisar |
 

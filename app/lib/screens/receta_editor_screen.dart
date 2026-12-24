@@ -4,6 +4,7 @@ import 'package:image_picker/image_picker.dart';
 import '../core/texto.dart' show leerMinutos;
 import '../core/unidades.dart';
 import '../logic/alergenos.dart';
+import '../logic/secciones.dart';
 import '../logic/validacion.dart';
 import '../models/receta.dart';
 import '../state/estado_app.dart';
@@ -40,6 +41,9 @@ class _RecetaEditorScreenState extends State<RecetaEditorScreen> {
   List<Problema> problemas = [];
   bool intentoGuardar = false, subiendoFoto = false;
 
+  /// Secciones visibles, también las recién agregadas que aún no tienen ingredientes (RN-REC-13).
+  late List<String> secciones;
+
   @override
   void initState() {
     super.initState();
@@ -47,7 +51,29 @@ class _RecetaEditorScreenState extends State<RecetaEditorScreen> {
     w = widget.receta?.copia() ?? Receta(id: 'r-${DateTime.now().millisecondsSinceEpoch}', nombre: '', ingredientes: [], pasos: ['']);
     if (w.ingredientes.isEmpty) w.ingredientes.add(IngredienteReceta(nombre: '', cantidad: 0, unidad: Unidad.g));
     if (w.pasos.isEmpty) w.pasos.add('');
+    secciones = seccionesDe(w.ingredientes);
+    _ordenar(filasPorSeccion(w.ingredientes, secciones));
   }
+
+  /// Los ingredientes se guardan en el orden en que se ven, agrupados por sección.
+  void _ordenar(List<Object> filas) => w.ingredientes = filas.whereType<IngredienteReceta>().toList();
+
+  /// Mueve un ingrediente; [a] se cuenta ya sin él (RN-REC-14).
+  void _mover(int de, int a) => setState(() => _ordenar(moverFila(filasPorSeccion(w.ingredientes, secciones), de, a)));
+
+  void _agregarIngrediente(String seccion) => setState(() {
+        w.ingredientes.add(IngredienteReceta(nombre: '', cantidad: 0, unidad: Unidad.g, seccion: seccion));
+        _ordenar(filasPorSeccion(w.ingredientes, secciones));
+      });
+
+  /// Sus ingredientes no se pierden: pasan a la sección principal.
+  void _quitarSeccion(String seccion) => setState(() {
+        for (final i in w.ingredientes.where((i) => i.seccion == seccion)) {
+          i.seccion = '';
+        }
+        secciones.remove(seccion);
+        _ordenar(filasPorSeccion(w.ingredientes, secciones));
+      });
 
   bool _revisar(String campo) => w.camposPorRevisar.contains(campo) || problemas.any((p) => p.campo == campo);
 
@@ -115,9 +141,13 @@ class _RecetaEditorScreenState extends State<RecetaEditorScreen> {
         _texto('Descripción para el cliente', 'descripcionCliente', w.descripcionCliente, (v) => w.descripcionCliente = v,
             lineas: 3, hint: 'Ej. Panqué suave de limón con blueberries y glaseado.'),
         const SizedBox(height: 12),
-        _texto('Precio al cliente (1 pastel)', 'precio',
+        _texto(
+            'Precio al cliente (1 pastel)',
+            'precio',
             w.precio == null ? '' : (w.precio! % 1 == 0 ? '${w.precio!.toInt()}' : '${w.precio}'),
-            (v) => w.precio = double.tryParse(v.replaceAll(RegExp(r'[^0-9.]'), '')), sufijo: '\$', teclado: TextInputType.number),
+            (v) => w.precio = double.tryParse(v.replaceAll(RegExp(r'[^0-9.]'), '')),
+            sufijo: '\$',
+            teclado: TextInputType.number),
         if (EstadoScope.of(context).nube != null) ...[
           const SizedBox(height: 12),
           Wrap(spacing: 12, runSpacing: 8, crossAxisAlignment: WrapCrossAlignment.center, children: [
@@ -165,6 +195,9 @@ class _RecetaEditorScreenState extends State<RecetaEditorScreen> {
   Widget build(BuildContext context) {
     final ancho = MediaQuery.sizeOf(context).width;
     final cols = ancho >= 900 ? 4 : (ancho >= 520 ? 3 : 2);
+    final margen = ancho > 940 ? (ancho - 900) / 2 : 20.0;
+    final filas = filasPorSeccion(w.ingredientes, secciones);
+    final libres = seccionesReceta.where((s) => !secciones.contains(s)).toList();
     final porRevisar = w.camposPorRevisar.length + w.ingredientes.where((i) => i.confianza < umbralConfianza).length;
 
     Widget grid(List<Widget> hijos) => LayoutBuilder(builder: (context, c) {
@@ -200,154 +233,221 @@ class _RecetaEditorScreenState extends State<RecetaEditorScreen> {
           ),
         ),
       ),
-      body: SingleChildScrollView(
-        padding: const EdgeInsets.fromLTRB(20, 8, 20, 32),
-        child: Centrado(
-          ancho: 900,
-          child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-            if (modo == ModoEditor.revisarEscaneo && porRevisar > 0)
-              Padding(
-                padding: const EdgeInsets.only(bottom: 16),
-                child: Aviso(
-                  tipo: 'ambar',
-                  icono: Icons.fact_check_outlined,
-                  texto: '$porRevisar ${porRevisar == 1 ? 'campo' : 'campos'} por revisar. Están marcados en amarillo; compáralos con la foto y comprueba también las cantidades.',
-                  accion: widget.imagenOriginal == null
-                      ? null
-                      : TextButton(
-                          onPressed: () => showDialog<void>(
-                            context: context,
-                            builder: (c) => Dialog(child: Padding(padding: const EdgeInsets.all(12), child: widget.imagenOriginal)),
+      // Una sola superficie que se desplaza: así, al arrastrar un ingrediente hasta la orilla, la página avanza.
+      body: CustomScrollView(slivers: [
+        SliverPadding(
+          padding: EdgeInsets.fromLTRB(margen, 8, margen, 0),
+          sliver: SliverToBoxAdapter(
+            child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+              if (modo == ModoEditor.revisarEscaneo && porRevisar > 0)
+                Padding(
+                  padding: const EdgeInsets.only(bottom: 16),
+                  child: Aviso(
+                    tipo: 'ambar',
+                    icono: Icons.fact_check_outlined,
+                    texto:
+                        '$porRevisar ${porRevisar == 1 ? 'campo' : 'campos'} por revisar. Están marcados en amarillo; compáralos con la foto y comprueba también las cantidades.',
+                    accion: widget.imagenOriginal == null
+                        ? null
+                        : TextButton(
+                            onPressed: () => showDialog<void>(
+                              context: context,
+                              builder: (c) => Dialog(child: Padding(padding: const EdgeInsets.all(12), child: widget.imagenOriginal)),
+                            ),
+                            child: const Text('Ver foto'),
                           ),
-                          child: const Text('Ver foto'),
-                        ),
-                ),
-              ),
-            if (intentoGuardar && problemas.isNotEmpty)
-              Padding(
-                padding: const EdgeInsets.only(bottom: 16),
-                child: Aviso(
-                  tipo: puedeGuardarse(problemas) ? 'ambar' : 'error',
-                  icono: Icons.error_outline,
-                  texto: problemas.map((p) => '• ${p.mensaje}').join('\n'),
-                ),
-              ),
-            _texto('Nombre de la receta', 'nombre', w.nombre, (v) => w.nombre = v, hint: 'Ej. Pastel de chocolate'),
-            const SizedBox(height: 12),
-            grid([
-              DropdownButtonFormField<String>(
-                isExpanded: true,
-                value: categorias.contains(w.categoria) ? w.categoria : 'Otros',
-                decoration: _deco('Categoría', 'categoria'),
-                items: [for (final c in categorias) DropdownMenuItem(value: c, child: Text(c))],
-                onChanged: (v) => setState(() => w.categoria = v ?? 'Otros'),
-              ),
-              _texto('Porciones (1 pastel)', 'porciones', '${w.porciones}', (v) => w.porciones = int.tryParse(v) ?? 0,
-                  teclado: TextInputType.number),
-              _texto('Tiempo total', 'tiempoTotalMin', w.tiempoTotalMin == null ? '' : '${w.tiempoTotalMin}',
-                  (v) => w.tiempoTotalMin = leerMinutos(v), sufijo: 'min', hint: '80 o 1:20'),
-              _texto('Horneado', 'horneadoMin', w.horneadoMin == null ? '' : '${w.horneadoMin}', (v) => w.horneadoMin = leerMinutos(v),
-                  sufijo: 'min'),
-              _texto('Temperatura', 'temperaturaC', w.temperaturaC == null ? '' : '${w.temperaturaC}',
-                  (v) => w.temperaturaC = int.tryParse(v.replaceAll(RegExp(r'[^0-9]'), '')), sufijo: '°C', teclado: TextInputType.number),
-              DropdownButtonFormField<Dificultad>(
-                value: w.dificultad,
-                decoration: _deco('Dificultad', 'dificultad'),
-                items: [for (final d in Dificultad.values) DropdownMenuItem(value: d, child: Text(d.etiqueta))],
-                onChanged: (v) => setState(() => w.dificultad = v ?? Dificultad.media),
-              ),
-              _texto('Molde', 'molde', w.molde, (v) => w.molde = v, hint: 'Ej. 23 × 33 cm'),
-              _texto('Costo aprox. (1 pastel)', 'costoAprox', w.costoAprox == null ? '' : '${w.costoAprox!.round()}',
-                  (v) => w.costoAprox = double.tryParse(v.replaceAll(RegExp(r'[^0-9.]'), '')), sufijo: '\$', teclado: TextInputType.number),
-            ]),
-            const SizedBox(height: 16),
-            const Text('Alérgenos', style: TextStyle(fontWeight: FontWeight.w600)),
-            if (_revisar('alergenos'))
-              const Padding(
-                padding: EdgeInsets.only(top: 4),
-                child: Text('Sugeridos según los ingredientes leídos. Confírmalos.', style: TextStyle(color: Paleta.ambar, fontSize: 13)),
-              ),
-            const SizedBox(height: 8),
-            Wrap(spacing: 8, runSpacing: 8, children: [
-              for (final a in opcionesAlergenos(EstadoScope.of(context).ajustes.alergenos, w.alergenos))
-                FilterChip(
-                  label: Text(a),
-                  selected: w.alergenos.contains(a),
-                  onSelected: (s) => setState(() => s ? w.alergenos.add(a) : w.alergenos.remove(a)),
-                ),
-            ]),
-            const SizedBox(height: 24),
-            Row(children: [
-              Expanded(child: Text('Ingredientes (${w.ingredientes.length})', style: titulo(18))),
-              const Text('cantidad · unidad · nombre', style: TextStyle(fontSize: 12, color: Paleta.tenue)),
-            ]),
-            if (_revisar('ingredientes'))
-              const Padding(
-                padding: EdgeInsets.only(top: 6),
-                child: Text('Agrega al menos un ingrediente.', style: TextStyle(color: Paleta.acentoOscuro, fontSize: 13)),
-              ),
-            const SizedBox(height: 10),
-            for (var i = 0; i < w.ingredientes.length; i++) _filaIngrediente(i),
-            OutlinedButton.icon(
-              onPressed: () => setState(() => w.ingredientes.add(IngredienteReceta(nombre: '', cantidad: 0, unidad: Unidad.g))),
-              icon: const Icon(Icons.add),
-              label: const Text('Agregar ingrediente'),
-            ),
-            const SizedBox(height: 24),
-            Text('Pasos (${w.pasos.where((p) => p.trim().isNotEmpty).length})', style: titulo(18)),
-            if (w.camposPorRevisar.contains('pasos'))
-              const Padding(
-                padding: EdgeInsets.only(top: 6),
-                child: Text('Hay palabras que se leyeron con poca claridad. Compara los pasos con la foto.',
-                    style: TextStyle(color: Paleta.ambar, fontSize: 13)),
-              ),
-            const SizedBox(height: 10),
-            for (var i = 0; i < w.pasos.length; i++)
-              Padding(
-                key: ObjectKey('paso-$i-${w.pasos.length}'),
-                padding: const EdgeInsets.only(bottom: 10),
-                child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                  Padding(
-                    padding: const EdgeInsets.only(top: 12),
-                    child: CircleAvatar(
-                      radius: 13,
-                      backgroundColor: Paleta.acentoClaro,
-                      child: Text('${i + 1}', style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: Paleta.acentoOscuro)),
-                    ),
                   ),
-                  const SizedBox(width: 10),
-                  Expanded(
-                    child: TextFormField(
-                      initialValue: w.pasos[i],
-                      minLines: 1,
-                      maxLines: 4,
-                      onChanged: (v) => w.pasos[i] = v,
-                      decoration: InputDecoration(hintText: 'Paso ${i + 1}'),
-                    ),
+                ),
+              if (intentoGuardar && problemas.isNotEmpty)
+                Padding(
+                  padding: const EdgeInsets.only(bottom: 16),
+                  child: Aviso(
+                    tipo: puedeGuardarse(problemas) ? 'ambar' : 'error',
+                    icono: Icons.error_outline,
+                    texto: problemas.map((p) => '• ${p.mensaje}').join('\n'),
                   ),
-                  IconButton(
-                    tooltip: 'Quitar paso ${i + 1}',
-                    onPressed: () => setState(() => w.pasos.removeAt(i)),
-                    icon: const Icon(Icons.close, color: Paleta.tenue),
+                ),
+              _texto('Nombre de la receta', 'nombre', w.nombre, (v) => w.nombre = v, hint: 'Ej. Pastel de chocolate'),
+              const SizedBox(height: 12),
+              grid([
+                DropdownButtonFormField<String>(
+                  isExpanded: true,
+                  value: categorias.contains(w.categoria) ? w.categoria : 'Otros',
+                  decoration: _deco('Categoría', 'categoria'),
+                  items: [for (final c in categorias) DropdownMenuItem(value: c, child: Text(c))],
+                  onChanged: (v) => setState(() => w.categoria = v ?? 'Otros'),
+                ),
+                _texto('Porciones (1 pastel)', 'porciones', '${w.porciones}', (v) => w.porciones = int.tryParse(v) ?? 0,
+                    teclado: TextInputType.number),
+                _texto('Tiempo total', 'tiempoTotalMin', w.tiempoTotalMin == null ? '' : '${w.tiempoTotalMin}',
+                    (v) => w.tiempoTotalMin = leerMinutos(v),
+                    sufijo: 'min', hint: '80 o 1:20'),
+                _texto('Horneado', 'horneadoMin', w.horneadoMin == null ? '' : '${w.horneadoMin}', (v) => w.horneadoMin = leerMinutos(v),
+                    sufijo: 'min'),
+                _texto('Temperatura', 'temperaturaC', w.temperaturaC == null ? '' : '${w.temperaturaC}',
+                    (v) => w.temperaturaC = int.tryParse(v.replaceAll(RegExp(r'[^0-9]'), '')),
+                    sufijo: '°C', teclado: TextInputType.number),
+                DropdownButtonFormField<Dificultad>(
+                  isExpanded: true,
+                  value: w.dificultad,
+                  decoration: _deco('Dificultad', 'dificultad'),
+                  items: [for (final d in Dificultad.values) DropdownMenuItem(value: d, child: Text(d.etiqueta))],
+                  onChanged: (v) => setState(() => w.dificultad = v ?? Dificultad.media),
+                ),
+                _texto('Molde', 'molde', w.molde, (v) => w.molde = v, hint: 'Ej. 23 × 33 cm'),
+                _texto('Costo aprox. (1 pastel)', 'costoAprox', w.costoAprox == null ? '' : '${w.costoAprox!.round()}',
+                    (v) => w.costoAprox = double.tryParse(v.replaceAll(RegExp(r'[^0-9.]'), '')),
+                    sufijo: '\$', teclado: TextInputType.number),
+              ]),
+              const SizedBox(height: 16),
+              const Text('Alérgenos', style: TextStyle(fontWeight: FontWeight.w600)),
+              if (_revisar('alergenos'))
+                const Padding(
+                  padding: EdgeInsets.only(top: 4),
+                  child: Text('Sugeridos según los ingredientes leídos. Confírmalos.', style: TextStyle(color: Paleta.ambar, fontSize: 13)),
+                ),
+              const SizedBox(height: 8),
+              Wrap(spacing: 8, runSpacing: 8, children: [
+                for (final a in opcionesAlergenos(EstadoScope.of(context).ajustes.alergenos, w.alergenos))
+                  FilterChip(
+                    label: Text(a),
+                    selected: w.alergenos.contains(a),
+                    onSelected: (s) => setState(() => s ? w.alergenos.add(a) : w.alergenos.remove(a)),
                   ),
-                ]),
-              ),
-            OutlinedButton.icon(
-              onPressed: () => setState(() => w.pasos.add('')),
-              icon: const Icon(Icons.add),
-              label: const Text('Agregar paso'),
-            ),
-            const SizedBox(height: 24),
-            _paraCliente(),
-            const SizedBox(height: 24),
-            _texto('Notas', 'notas', w.notas, (v) => w.notas = v, lineas: 3, hint: 'Consejos, variaciones, dónde la encontraste…'),
-          ]),
+              ]),
+              const SizedBox(height: 24),
+              Row(children: [
+                Expanded(child: Text('Ingredientes (${w.ingredientes.length})', style: titulo(18))),
+                const Text('Arrastra para ordenar', style: TextStyle(fontSize: 12, color: Paleta.tenue)),
+              ]),
+              if (_revisar('ingredientes'))
+                const Padding(
+                  padding: EdgeInsets.only(top: 6),
+                  child: Text('Agrega al menos un ingrediente.', style: TextStyle(color: Paleta.acentoOscuro, fontSize: 13)),
+                ),
+              const SizedBox(height: 10),
+            ]),
+          ),
         ),
-      ),
+        SliverPadding(
+          padding: EdgeInsets.symmetric(horizontal: margen),
+          sliver: SliverReorderableList(
+            itemCount: filas.length,
+            // La lista cuenta el destino con el elemento todavía en su lugar.
+            onReorder: (de, a) => _mover(de, a > de ? a - 1 : a),
+            proxyDecorator: (hijo, _, __) => Material(elevation: 6, borderRadius: BorderRadius.circular(12), child: hijo),
+            itemBuilder: (context, i) => switch (filas[i]) {
+              final IngredienteReceta ing => _filaIngrediente(w.ingredientes.indexOf(ing), i, filas.length),
+              final s => _tituloSeccion(s as String),
+            },
+          ),
+        ),
+        SliverPadding(
+          padding: EdgeInsets.fromLTRB(margen, 0, margen, 32),
+          sliver: SliverToBoxAdapter(
+            child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+              Wrap(spacing: 10, runSpacing: 8, children: [
+                if (secciones.length == 1)
+                  OutlinedButton.icon(
+                    onPressed: () => _agregarIngrediente(''),
+                    icon: const Icon(Icons.add),
+                    label: const Text('Agregar ingrediente'),
+                  ),
+                if (libres.isNotEmpty)
+                  PopupMenuButton<String>(
+                    tooltip: 'Agregar sección',
+                    onSelected: (s) => setState(() => secciones.add(s)),
+                    itemBuilder: (_) => [for (final s in libres) PopupMenuItem(value: s, child: Text(s))],
+                    child: const Padding(
+                      padding: EdgeInsets.symmetric(horizontal: 12, vertical: 12),
+                      child: Row(mainAxisSize: MainAxisSize.min, children: [
+                        Icon(Icons.playlist_add, color: Paleta.acentoOscuro),
+                        SizedBox(width: 8),
+                        Text('Agregar sección', style: TextStyle(color: Paleta.acentoOscuro, fontWeight: FontWeight.w600)),
+                      ]),
+                    ),
+                  ),
+              ]),
+              const SizedBox(height: 24),
+              Text('Pasos (${w.pasos.where((p) => p.trim().isNotEmpty).length})', style: titulo(18)),
+              if (w.camposPorRevisar.contains('pasos'))
+                const Padding(
+                  padding: EdgeInsets.only(top: 6),
+                  child: Text('Hay palabras que se leyeron con poca claridad. Compara los pasos con la foto.',
+                      style: TextStyle(color: Paleta.ambar, fontSize: 13)),
+                ),
+              const SizedBox(height: 10),
+              for (var i = 0; i < w.pasos.length; i++)
+                Padding(
+                  key: ObjectKey('paso-$i-${w.pasos.length}'),
+                  padding: const EdgeInsets.only(bottom: 10),
+                  child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                    Padding(
+                      padding: const EdgeInsets.only(top: 12),
+                      child: CircleAvatar(
+                        radius: 13,
+                        backgroundColor: Paleta.acentoClaro,
+                        child:
+                            Text('${i + 1}', style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: Paleta.acentoOscuro)),
+                      ),
+                    ),
+                    const SizedBox(width: 10),
+                    Expanded(
+                      child: TextFormField(
+                        initialValue: w.pasos[i],
+                        minLines: 1,
+                        maxLines: 4,
+                        onChanged: (v) => w.pasos[i] = v,
+                        decoration: InputDecoration(hintText: 'Paso ${i + 1}'),
+                      ),
+                    ),
+                    IconButton(
+                      tooltip: 'Quitar paso ${i + 1}',
+                      onPressed: () => setState(() => w.pasos.removeAt(i)),
+                      icon: const Icon(Icons.close, color: Paleta.tenue),
+                    ),
+                  ]),
+                ),
+              OutlinedButton.icon(
+                onPressed: () => setState(() => w.pasos.add('')),
+                icon: const Icon(Icons.add),
+                label: const Text('Agregar paso'),
+              ),
+              const SizedBox(height: 24),
+              _paraCliente(),
+              const SizedBox(height: 24),
+              _texto('Notas', 'notas', w.notas, (v) => w.notas = v, lineas: 3, hint: 'Consejos, variaciones, dónde la encontraste…'),
+            ]),
+          ),
+        ),
+      ]),
     );
   }
 
-  Widget _filaIngrediente(int i) {
+  /// Con una sola sección no se muestra título (RN-REC-13).
+  Widget _tituloSeccion(String s) => Padding(
+        key: ValueKey('seccion-$s'),
+        padding: EdgeInsets.only(top: s.isEmpty ? 0 : 8, bottom: secciones.length > 1 ? 6 : 0),
+        child: secciones.length == 1
+            ? null
+            : Row(children: [
+                Expanded(child: Text(nombreSeccion(s), style: titulo(15.5))),
+                TextButton.icon(
+                  onPressed: () => _agregarIngrediente(s),
+                  icon: const Icon(Icons.add, size: 20),
+                  label: Text('Agregar', semanticsLabel: 'Agregar ingrediente a ${nombreSeccion(s)}'),
+                ),
+                if (s.isNotEmpty)
+                  IconButton(
+                    tooltip: 'Quitar sección $s (sus ingredientes pasan a ${nombreSeccion('')})',
+                    onPressed: () => _quitarSeccion(s),
+                    icon: const Icon(Icons.close, color: Paleta.tenue),
+                  ),
+              ]),
+      );
+
+  /// [i]: posición en la receta. [fila]: posición en la lista con títulos, de [total].
+  Widget _filaIngrediente(int i, int fila, int total) {
     final ing = w.ingredientes[i];
     final rev = ing.confianza < umbralConfianza || problemas.any((p) => p.campo == 'ing:$i');
     final borde = OutlineInputBorder(
@@ -360,8 +460,19 @@ class _RecetaEditorScreenState extends State<RecetaEditorScreen> {
       padding: const EdgeInsets.only(bottom: 10),
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
         Row(children: [
+          ReorderableDragStartListener(
+            index: fila,
+            child: MouseRegion(
+              cursor: SystemMouseCursors.grab,
+              child: SizedBox(
+                width: 34,
+                height: 48,
+                child: Icon(Icons.drag_indicator, color: Paleta.tenue, semanticLabel: 'Arrastrar ingrediente ${i + 1}'),
+              ),
+            ),
+          ),
           SizedBox(
-            width: 78,
+            width: 66,
             child: TextFormField(
               initialValue: ing.cantidad == 0 ? '' : formatearCantidad(ing.cantidad, ing.unidad).split(' ${ing.unidad.simbolo}').first,
               onChanged: (v) => ing.cantidad = leerCantidad(v) ?? 0,
@@ -370,7 +481,7 @@ class _RecetaEditorScreenState extends State<RecetaEditorScreen> {
           ),
           const SizedBox(width: 6),
           SizedBox(
-            width: 92,
+            width: 84,
             child: DropdownButtonFormField<Unidad>(
               value: ing.unidad,
               isExpanded: true,
@@ -387,10 +498,27 @@ class _RecetaEditorScreenState extends State<RecetaEditorScreen> {
               decoration: InputDecoration(hintText: 'Ingrediente', enabledBorder: borde, fillColor: relleno, filled: true),
             ),
           ),
-          IconButton(
-            tooltip: 'Quitar ingrediente ${i + 1}',
-            onPressed: () => setState(() => w.ingredientes.removeAt(i)),
-            icon: const Icon(Icons.close, color: Paleta.tenue),
+          // Lo mismo que arrastrar, para teclado y lector de pantalla (RN-REC-14).
+          SizedBox(
+            width: 40,
+            child: PopupMenuButton<VoidCallback>(
+              tooltip: 'Opciones del ingrediente ${i + 1}',
+              icon: const Icon(Icons.more_vert, color: Paleta.tenue),
+              onSelected: (accion) => accion(),
+              itemBuilder: (_) => [
+                if (fila > 1) PopupMenuItem(value: () => _mover(fila, fila - 1), child: const Text('Subir')),
+                if (fila < total - 1) PopupMenuItem(value: () => _mover(fila, fila + 1), child: const Text('Bajar')),
+                for (final s in secciones.where((s) => s != ing.seccion))
+                  PopupMenuItem(
+                    value: () => setState(() {
+                      ing.seccion = s;
+                      _ordenar(filasPorSeccion(w.ingredientes, secciones));
+                    }),
+                    child: Text('Pasar a ${nombreSeccion(s)}'),
+                  ),
+                PopupMenuItem(value: () => setState(() => w.ingredientes.remove(ing)), child: const Text('Quitar')),
+              ],
+            ),
           ),
         ]),
         if (rev && ing.textoOriginal != null)
@@ -402,4 +530,3 @@ class _RecetaEditorScreenState extends State<RecetaEditorScreen> {
     );
   }
 }
-

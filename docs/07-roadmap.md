@@ -27,6 +27,7 @@ dentro de cada tabla es el recomendado.
 | P3 | **Cloudflare Access en el recetario** | Código al correo antes de abrir el sitio privado | Ambos, después de P19 |
 | P1 | **Enlaces que caducan** | Fecha límite por enlace (propuesta: 30 días) y poder renovarlo | Desarrollo + SQL |
 | P4 | **Descargar copia** | Archivo con recetas, despensa, compras y gastos; opción para restaurarlo | Desarrollo |
+| P29 | **Pasar Supabase a otro usuario** | Transferir el proyecto a la organización de la otra cuenta: conserva datos, dirección y claves, así que la app no cambia. Pasos: 1) quien hace la transferencia debe ser dueño (Owner) de la organización actual y miembro de la nueva; 2) Project Settings → General → Transfer project; 3) invitar a la otra cuenta como Owner y quitar la anterior. No se puede deshacer, solo volver a transferir. Descargar antes una copia (P4). [Guía oficial](https://supabase.com/docs/guides/platform/project-transfer) | Dueño, con instrucciones |
 | P18 | **Verificación en dos pasos dentro de la app** | Aplazada por el dueño | — |
 
 ### Dominio y páginas públicas
@@ -45,15 +46,11 @@ Decidido: solo hay dominio (Hosting México), sin hosting; se usa Cloudflare Pag
 
 | # | Pendiente | Qué incluye | Depende de |
 |---|---|---|---|
-| P13 | **Confirmar al eliminar de la despensa** | Mensaje «Se quitará de tu despensa junto con su precio. Tus gastos en Administrador no cambian». Propuesta: no borrar los gastos | Decisión del dueño |
 | P10 | **Medir el escáner en el teléfono** | PaddleOCR ya está integrado (RN-ESC-05, 14 a 17). En Chrome de PC tarda unos 6 s por página; con CPU 4 veces más lenta (simulada), unos 38 s. Falta medir en un teléfono real; si tarda demasiado, leer en un servidor | Prueba del dueño |
 | P22 | **Tazas a gramos** | Tabla de peso por taza para que un ingrediente no salga en dos líneas de Compras | Decisión del dueño |
 | P23 | **Otros gastos operativos** | Anotar gas, luz, empaques y mano de obra en Administrador | Decisión del dueño + SQL |
-| P24 | **Ordenar ingredientes arrastrando** | En el editor de recetas (nueva, editar y revisión del escaneo), arrastrar cada ingrediente para cambiar el orden en que se muestra; que funcione con el dedo y con teclado | — |
-| P25 | **Sección de rellenos** | Que la receta separe los ingredientes del relleno en su propia sección. Al escanear, si la hoja trae un título como «Relleno», lo que sigue va ahí, por confirmar en la revisión (RN-ESC-04). Compras sigue sumando todo. Por definir: si también se separan glaseado y decoración, y los pasos | Decisión del dueño; revisar si requiere SQL |
 | P26 | **Precios por tamaño de pastel** | Cada pastel puede tener varios tamaños (por ejemplo chico, mediano y grande, o por porciones o molde), cada uno con su precio; se muestran en la vista del cliente y en el catálogo | Decisión del dueño (qué tamaños) + SQL |
 | P27 | **Receta según el tamaño** | Apartado extra al crear una receta para elegir, según el tamaño, qué receta o cantidades se usan; Compras y gastos calculan con la del tamaño elegido. Por definir: si cada tamaño tiene sus propias cantidades o se eligen recetas ya guardadas | Decisión del dueño, después de P26 |
-| P28 | **Logo en la pestaña (web)** | El logo guardado en Ajustes como icono de la pestaña del navegador, con el nombre de la empresa como título; en el recetario, la página del cliente y el catálogo. Sin logo, queda el icono actual | — |
 | P12 | **Modelo 3D desde fotos** | Propuesta: Edge Function + API de pago por modelo; alternativa gratis: app de fotogrametría y subir el GLB | Decisión del dueño |
 | P11 | **Modelo 3D desde video** | Servidor con GPU (RN-3D-04, RN-3D-08) | Presupuesto |
 
@@ -62,7 +59,7 @@ Decidido: solo hay dominio (Hosting México), sin hosting; se usa Cloudflare Pag
 Guardar un alérgeno, un gasto y una fecha de compra; subir logo, foto y modelo 3D; enviar un enlace por
 WhatsApp; escanear con la cámara.
 
-Hecho: escáner con PaddleOCR; fondo de la tarjeta del cliente; vista de administrador con gastos; ajustes de marca; catálogo de alérgenos; enviar por WhatsApp; marca y modelo 3D en la página del cliente; modelos 3D y hoja original en la nube; PDF y varias fotos en el escáner; descripción, precio y foto para el cliente, con icono si faltan;
+Hecho: ordenar ingredientes y secciones; confirmar al eliminar de la despensa; logo y empresa en la pestaña; escáner con PaddleOCR; fondo de la tarjeta del cliente; vista de administrador con gastos; ajustes de marca; catálogo de alérgenos; enviar por WhatsApp; marca y modelo 3D en la página del cliente; modelos 3D y hoja original en la nube; PDF y varias fotos en el escáner; descripción, precio y foto para el cliente, con icono si faltan;
 enlace de solo lectura; login una vez por dispositivo; cambiar contraseña.
 
 ## Pendientes conocidos de la v0.1

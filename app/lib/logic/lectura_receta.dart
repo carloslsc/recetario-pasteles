@@ -134,14 +134,17 @@ const _titulosSeccion = {
   'modo de preparacion': _Seccion.pasos, 'modo de hacerlo': _Seccion.pasos,
   'notas': _Seccion.notas, 'nota': _Seccion.notas, 'consejos': _Seccion.notas,
 };
+
+/// Títulos dentro de los ingredientes → sección de la receta (RN-REC-13). Vacío: la masa o base.
 const _partes = {
-  'glaseado': 'glaseado', 'decorar': 'decorar', 'para decorar': 'decorar', 'decoracion': 'decorar',
-  'relleno': 'relleno', 'cubierta': 'cubierta', 'betun': 'betún', 'merengue': 'merengue',
+  'glaseado': 'Glaseado', 'decorar': 'Decoración', 'decoracion': 'Decoración', 'relleno': 'Relleno', 'cubierta': 'Cubierta',
+  'betun': 'Betún', 'merengue': 'Merengue', 'masa': '', 'base': '', 'pan': '', 'bizcocho': '', 'pastel': '', //
 };
 
 T? _buscarTitulo<T>(Map<String, T> titulos, String linea) {
   var t = normalizar(linea).replaceAll(RegExp(r'[^a-z ]'), '').trim();
-  if (t.startsWith('para el ')) t = t.substring(8);
+  // «Para el relleno», «Ingredientes de la cubierta», «Del glaseado».
+  t = t.replaceFirst(RegExp(r'^(?:ingredientes )?(?:para|del|de) (?:el |la |los |las )?'), '');
   if (titulos.containsKey(t)) return titulos[t];
   if (t.length < 7) return null;
   for (final e in titulos.entries) {
@@ -232,7 +235,7 @@ Receta interpretarReceta(List<List<LineaLeida>> paginas, {required String id, Li
 
   final hayTitulos = lineas.any((l) => _buscarTitulo(_titulosSeccion, _texto(l)) != null);
   var seccion = _Seccion.inicio;
-  String? parte;
+  var parte = '';
   var nombre = '';
   var enApunte = false; // Ya empezó un apunte suelto al final de los ingredientes.
   final ingredientes = <IngredienteReceta>[];
@@ -245,11 +248,19 @@ Receta interpretarReceta(List<List<LineaLeida>> paginas, {required String id, Li
     final titulo = _buscarTitulo(_titulosSeccion, texto);
     if (titulo != null) {
       seccion = titulo;
-      parte = null;
+      parte = '';
       continue;
     }
+    if (seccion == _Seccion.inicio && normalizar(texto).startsWith('ingredientes ')) {
+      final p = _buscarTitulo(_partes, texto);
+      if (p != null) {
+        seccion = _Seccion.ingredientes;
+        parte = p;
+        continue;
+      }
+    }
     if (seccion == _Seccion.inicio) {
-      final ing = _leerIngrediente(l, null, necesarios);
+      final ing = _leerIngrediente(l, '', necesarios);
       if (nombre.isEmpty && ing == null) {
         nombre = _frase(l);
         continue;
@@ -283,7 +294,7 @@ Receta interpretarReceta(List<List<LineaLeida>> paginas, {required String id, Li
         // Sin cantidad: ingrediente corto y claro, paso (hoja sin títulos) o apunte.
         if (!enApunte && l.length <= 4 && _confianza(l) >= 70) {
           ingredientes.add(IngredienteReceta(
-              nombre: _conParte(_frase(l), parte), cantidad: 0, unidad: Unidad.g, textoOriginal: texto, confianza: 0.3));
+              nombre: _frase(l), cantidad: 0, unidad: Unidad.g, seccion: parte, textoOriginal: texto, confianza: 0.3));
         } else if (_confianza(l) < 65) {
           dudosas.add(texto);
         } else if (!hayTitulos) {
@@ -342,11 +353,11 @@ Receta interpretarReceta(List<List<LineaLeida>> paginas, {required String id, Li
 String _frase(LineaLeida l) =>
     capitalizar(_limpiarBordes(l.map((p) => _corregir(p.texto).texto).join(' ')));
 
-String _conParte(String nombre, String? parte) => parte == null ? nombre : '$nombre ($parte)';
+String _conParte(String nombre, String parte) => parte.isEmpty ? nombre : '$nombre ($parte)';
 
 /// Lee «Harina 300 gramos» o «300 g de harina». Devuelve null si no hay cantidad.
 /// Los «c/n» no llevan número: van a [necesarios], que se muestra en las notas (RN-ESC-10).
-IngredienteReceta? _leerIngrediente(LineaLeida leida, String? parte, List<String> necesarios) {
+IngredienteReceta? _leerIngrediente(LineaLeida leida, String parte, List<String> necesarios) {
   final original = _texto(leida);
   final l = _repararCantidades(leida);
   final cn = l.indexWhere((p) => _cn.hasMatch(p.texto), 1);
@@ -430,9 +441,10 @@ IngredienteReceta? _leerIngrediente(LineaLeida leida, String? parte, List<String
   // Rayones leídos como letras («Y pon 4»): ninguna palabra conocida y lectura poco clara.
   if (_confianza(l) < 65 && nombre != 'sal' && !palabras.any((p) => _vocabulario.containsKey(normalizar(p)))) return null;
   return IngredienteReceta(
-    nombre: _conParte(capitalizar(nombre), parte),
+    nombre: capitalizar(nombre),
     cantidad: cantidad ?? 0,
     unidad: unidad ?? Unidad.pza,
+    seccion: parte,
     textoOriginal: original,
     confianza: cantidad == null || cantidad <= 0 ? 0.3 : (seguras ? 0.9 : 0.6),
   );

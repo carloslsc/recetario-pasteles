@@ -26,6 +26,7 @@ class IngredienteReceta {
     required this.nombre,
     required this.cantidad,
     required this.unidad,
+    this.seccion = '',
     this.textoOriginal,
     this.confianza = 1,
   });
@@ -34,6 +35,9 @@ class IngredienteReceta {
   double cantidad;
   Unidad unidad;
 
+  /// «Relleno», «Glaseado»… Vacío: la masa o base (RN-REC-13).
+  String seccion;
+
   /// Texto tal como venía del escaneo o de la hoja (para auditoría).
   String? textoOriginal;
 
@@ -41,24 +45,36 @@ class IngredienteReceta {
   double confianza;
 
   IngredienteReceta copia() => IngredienteReceta(
-      nombre: nombre, cantidad: cantidad, unidad: unidad, textoOriginal: textoOriginal, confianza: confianza);
+      nombre: nombre, cantidad: cantidad, unidad: unidad, seccion: seccion, textoOriginal: textoOriginal, confianza: confianza);
 
   Map<String, dynamic> toJson() => {
         'nombre': nombre,
         'cantidad': cantidad,
         'unidad': unidad.name,
+        if (seccion.isNotEmpty) 'seccion': seccion,
         if (textoOriginal != null) 'textoOriginal': textoOriginal,
         'confianza': confianza,
       };
 
-  factory IngredienteReceta.fromJson(Map<String, dynamic> j) => IngredienteReceta(
-        nombre: j['nombre'] as String,
-        cantidad: (j['cantidad'] as num).toDouble(),
-        unidad: Unidad.porNombre(j['unidad'] as String),
-        textoOriginal: j['textoOriginal'] as String?,
-        confianza: (j['confianza'] as num?)?.toDouble() ?? 1,
-      );
+  factory IngredienteReceta.fromJson(Map<String, dynamic> j) {
+    // Antes el escáner anotaba la sección en el nombre: «Azúcar glass (glaseado)».
+    final vieja = j['seccion'] == null ? _seccionEnNombre.firstMatch(j['nombre'] as String) : null;
+    return IngredienteReceta(
+      nombre: vieja?[1] ?? j['nombre'] as String,
+      cantidad: (j['cantidad'] as num).toDouble(),
+      unidad: Unidad.porNombre(j['unidad'] as String),
+      seccion: switch (vieja?[2]) {
+        null => j['seccion'] as String? ?? '',
+        'decorar' => 'Decoración',
+        final s => '${s[0].toUpperCase()}${s.substring(1)}',
+      },
+      textoOriginal: j['textoOriginal'] as String?,
+      confianza: (j['confianza'] as num?)?.toDouble() ?? 1,
+    );
+  }
 }
+
+final _seccionEnNombre = RegExp(r'^(.+) \((relleno|glaseado|cubierta|betún|merengue|decorar)\)$');
 
 const umbralConfianza = 0.8;
 

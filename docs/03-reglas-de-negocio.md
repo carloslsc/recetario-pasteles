@@ -44,6 +44,8 @@ Estado: ✅ implementada en la versión preliminar · 🔜 pendiente (requiere b
 | RN-REC-10 | Al ver una receta, cambiar las porciones **escala** todas las cantidades por (porciones nuevas ÷ porciones originales) solo en pantalla; no modifica la receta. | ✅ | `receta_detalle_screen.dart` |
 | RN-REC-11 | Eliminar una receta pide confirmación, la quita de la lista de compras y desvincula su modelo 3D (el modelo no se borra). | ✅ | `EstadoApp.eliminarReceta` |
 | RN-REC-12 | Alérgenos sugeridos: Gluten, Lácteos, Huevo, Nueces, Cacahuate, Soya. | ✅ | `logic/alergenos.dart` |
+| RN-REC-13 | Cada ingrediente pertenece a una **sección**: masa o base (la principal), relleno, glaseado, cubierta, betún, merengue o decoración. Los títulos solo se muestran si hay más de una. Quitar una sección pasa sus ingredientes a la principal. Compras suma todas juntas. Al escanear, los títulos de la hoja («Para el relleno») asignan la sección. | ✅ | `logic/secciones.dart` |
+| RN-REC-14 | El orden de los ingredientes se cambia **arrastrando**, o con «Subir / Bajar / Pasar a…» de su menú. Al soltarlo bajo otro título, cambia de sección. | ✅ | `moverFila`, `receta_editor_screen.dart` |
 
 ## RN-BUS · Búsqueda
 
@@ -114,6 +116,7 @@ Estado: ✅ implementada en la versión preliminar · 🔜 pendiente (requiere b
 | RN-DES-03 | Cantidad 0 = «Agotado» (se conserva el artículo para no perder su precio). | ✅ | `despensa_screen.dart` |
 | RN-DES-04 | El ingrediente se elige de los que usan las recetas (cada uno una vez, según RN-ING-02), con buscador, y solo en las medidas que usan las recetas. | ✅ | `logic/despensa.dart`, `despensa_screen.dart` |
 | RN-DES-05 | No se repite un ingrediente con el mismo tipo de medida: al elegir uno que ya está, se edita. Puede estar en dos medidas (peso y volumen) si las recetas lo usan así, porque no se convierten entre sí (RN-UNI-05). Repetidos anteriores se suman en Compras. | ✅ | `guardarItemDespensa`, `calcularCompras` |
+| RN-DES-06 | Eliminar algo de la despensa pide confirmación. Se pierde su precio; los gastos ya registrados no cambian. | ✅ | `despensa_screen.dart` |
 
 ## RN-3D · Modelos 3D
 
@@ -159,6 +162,7 @@ Estado: ✅ implementada en la versión preliminar · 🔜 pendiente (requiere b
 | RN-MAR-03 | Color de una paleta o `#RRGGBB`. Si se lee mal sobre la tarjeta del cliente (contraste < 3) se avisa, sin impedirlo. | ✅ | `logic/marca.dart` |
 | RN-MAR-04 | El dueño agrega y quita alérgenos del catálogo (máx. 40, sin repetidos). Los propios se sugieren al escanear si su nombre aparece en los ingredientes. El editor y el filtro «Sin …» ofrecen el catálogo más los que ya usan las recetas; acentos y mayúsculas no cuentan. | ✅ | `logic/alergenos.dart`, `ajustes_screen.dart` |
 | RN-MAR-05 | Quitar un alérgeno del catálogo **no lo borra de las recetas** que lo usan ni de sus enlaces. | ✅ | `opcionesAlergenos` |
+| RN-MAR-06 | En la web, el logo es el icono de la pestaña y la empresa su título, en el recetario y en la página del cliente. Sin logo o sin empresa quedan los del recetario. | ✅ web | `web/pestana.js`, `main.dart` |
 
 ## RN-GAS · Gastos (vista de administrador)
 

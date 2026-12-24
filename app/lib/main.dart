@@ -7,6 +7,7 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 import 'core/config.dart';
 import 'screens/sesion_screen.dart';
 import 'screens/shell.dart';
+import 'services/icono_pestana.dart';
 import 'services/repositorio_nube.dart';
 import 'services/servicio_sesion.dart';
 import 'state/estado_app.dart';
@@ -56,7 +57,9 @@ class _RaizAppState extends State<RaizApp> {
     if (anterior != null) WidgetsBinding.instance.addPostFrameCallback((_) => anterior.dispose());
     _usuario = u;
     seccionActual.value = Seccion.recetas;
-    _estado = u == null ? null : (EstadoApp(
+    _estado = u == null
+        ? null
+        : (EstadoApp(
             nube: widget.crearRepositorio(),
             alCerrarSesion: widget.sesion.salir,
             alCambiarContrasena: widget.sesion.cambiarContrasena,
@@ -78,8 +81,8 @@ class _RaizAppState extends State<RaizApp> {
             key: const ValueKey('sesion'),
             title: 'Recetario de pasteles',
             debugShowCheckedModeBanner: false,
-        localizationsDelegates: GlobalMaterialLocalizations.delegates,
-        supportedLocales: const [Locale('es', 'MX')],
+            localizationsDelegates: GlobalMaterialLocalizations.delegates,
+            supportedLocales: const [Locale('es', 'MX')],
             theme: construirTema(),
             home: SesionScreen(sesion: widget.sesion),
           )
@@ -104,22 +107,25 @@ class RecetarioApp extends StatelessWidget {
         // Visible en cualquier pantalla: hay cambios que no llegaron a la nube (RN-NUB-02).
         builder: (context, hijo) => ListenableBuilder(
           listenable: estado,
-          builder: (context, _) => Column(children: [
-            if (estado.errorGuardado != null)
-              Material(
-                color: Paleta.acentoClaro,
-                child: SafeArea(
-                  bottom: false,
-                  child: Aviso(
-                    texto: estado.errorGuardado!,
-                    tipo: 'error',
-                    icono: Icons.cloud_off_outlined,
-                    accion: TextButton(onPressed: estado.reintentarGuardado, child: const Text('Reintentar')),
+          builder: (context, _) => _PestanaMarca(
+              empresa: estado.ajustes.empresa.trim(),
+              logo: estado.nube == null || estado.ajustes.logo == null ? null : estado.nube!.urlFoto(estado.ajustes.logo!),
+              child: Column(children: [
+                if (estado.errorGuardado != null)
+                  Material(
+                    color: Paleta.acentoClaro,
+                    child: SafeArea(
+                      bottom: false,
+                      child: Aviso(
+                        texto: estado.errorGuardado!,
+                        tipo: 'error',
+                        icono: Icons.cloud_off_outlined,
+                        accion: TextButton(onPressed: estado.reintentarGuardado, child: const Text('Reintentar')),
+                      ),
+                    ),
                   ),
-                ),
-              ),
-            Expanded(key: const ValueKey('contenido'), child: hijo!),
-          ]),
+                Expanded(key: const ValueKey('contenido'), child: hijo!),
+              ])),
         ),
         home: ListenableBuilder(
           listenable: estado,
@@ -145,4 +151,42 @@ class RecetarioApp extends StatelessWidget {
       ),
     );
   }
+}
+
+/// El logo como icono de la pestaña y la empresa como título (RN-MAR-06). Al cerrar sesión vuelven los del recetario.
+class _PestanaMarca extends StatefulWidget {
+  const _PestanaMarca({required this.empresa, required this.logo, required this.child});
+  final String empresa;
+  final String? logo;
+  final Widget child;
+
+  @override
+  State<_PestanaMarca> createState() => _PestanaMarcaState();
+}
+
+class _PestanaMarcaState extends State<_PestanaMarca> {
+  @override
+  void initState() {
+    super.initState();
+    if (widget.logo != null) ponerIconoPestana(widget.logo);
+  }
+
+  @override
+  void didUpdateWidget(_PestanaMarca anterior) {
+    super.didUpdateWidget(anterior);
+    if (anterior.logo != widget.logo) ponerIconoPestana(widget.logo);
+  }
+
+  @override
+  void dispose() {
+    if (widget.logo != null) ponerIconoPestana(null);
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => Title(
+        title: widget.empresa.isEmpty ? 'Recetario de pasteles' : widget.empresa,
+        color: Paleta.acento,
+        child: widget.child,
+      );
 }

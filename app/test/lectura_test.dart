@@ -37,7 +37,8 @@ void main() {
     es('Aceite', 0.75, Unidad.taza);
     es('Azúcar', 0.5, Unidad.taza);
     es('Blueberry', 1, Unidad.taza);
-    es('Azúcar glass (glaseado)', 3, Unidad.taza);
+    es('Azúcar glass', 3, Unidad.taza);
+    expect(ing('Azúcar glass').seccion, 'Glaseado'); // RN-REC-13
     es('Ralladura de limón amarillo', 1, Unidad.pza);
     expect(r.ingredientes, hasLength(14));
     expect(r.pasos.any((p) => p.endsWith('en forma envolvente.')), isTrue);
@@ -45,7 +46,7 @@ void main() {
     expect(r.alergenos, ['Gluten', 'Lácteos', 'Huevo']);
     expect(r.pasos.first, 'Precalentar el horno a 180 °C');
     expect(r.pasos, contains('Sacar y dejar enfriar.'));
-    expect(r.notas, contains('blueberry (decorar)'));
+    expect(r.notas, contains('blueberry (decoración)'));
     expect(r.camposPorRevisar, containsAll(['nombre', 'porciones', 'notas']));
   });
 
@@ -68,7 +69,7 @@ void main() {
       '3.000 pza Huevo', '1.000 pza Ralladura de limón amarillo', '1.000 cdta Vainilla', '1.000 pza Leche condensada',
       '0.333 taza Leche', '2.000 cda Jugo de limón verde', '300.000 g Harina', '3.000 cdta Polvo para hornear',
       '1.000 cdta Bicarbonato de sodio', '0.125 cdta Sal', '0.750 taza Aceite', '0.500 taza Azúcar', '1.000 taza Blueberry',
-      '3.000 taza Azúcar glass (glaseado)', //
+      '3.000 taza Azúcar glass', //
     ]);
     expect(r.nombre, 'Panqué de blueberry con limón');
     expect([r.temperaturaC, r.horneadoMin], [180, 25]);

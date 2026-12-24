@@ -68,7 +68,8 @@ async function mostrar() {
   if (!p) return avisar(noDisponible);
 
   // Siempre textContent: lo escrito en la receta nunca se interpreta como código.
-  document.title = p.nombre;
+  document.title = p.nombre + (p.marca?.empresa ? ' · ' + p.marca.empresa : '');
+  recetarioIcono(p.marca?.logo ? archivo('fotos', p.marca.logo) : null); // RN-MAR-06
   $('nombre').textContent = p.nombre;
   $('descripcion').textContent = p.descripcion;
   $('precio').hidden = p.precio == null;

@@ -122,7 +122,7 @@
       obrero.postMessage({ imagen }, imagen ? [imagen.data.buffer] : []);
     });
     try {
-      await pedir(null, 120); // Descarga unos 22 MB la primera vez.
+      await pedir(null, 300); // La primera vez descarga unos 22 MB: con datos móviles puede tardar minutos.
       const salida = [];
       for (const bytes of paginas) {
         avisar(salida.length + 1);

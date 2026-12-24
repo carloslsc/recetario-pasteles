@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../core/texto.dart';
 import '../core/unidades.dart';
 import '../logic/cliente.dart';
+import '../logic/secciones.dart';
 import '../models/receta.dart';
 import '../state/estado_app.dart';
 import '../ui/comunes.dart';
@@ -133,20 +134,25 @@ class _RecetaDetalleScreenState extends State<RecetaDetalleScreen> {
               style: const TextStyle(fontSize: 12.5, color: Paleta.acentoOscuro, fontWeight: FontWeight.w600)),
         ),
       const SizedBox(height: 6),
-      for (var i = 0; i < r.ingredientes.length; i++)
-        CheckboxListTile(
-          contentPadding: EdgeInsets.zero,
-          controlAffinity: ListTileControlAffinity.leading,
-          activeColor: Paleta.verde,
-          dense: true,
-          value: tengo.contains(i),
-          onChanged: (_) => setState(() => tengo.contains(i) ? tengo.remove(i) : tengo.add(i)),
-          title: Row(children: [
-            Expanded(child: Text(r.ingredientes[i].nombre, style: const TextStyle(fontSize: 14.5))),
-            Text(formatearCantidad(r.ingredientes[i].cantidad * factor, r.ingredientes[i].unidad),
-                style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 14.5)),
-          ]),
-        ),
+      for (final f in filasPorSeccion(r.ingredientes))
+        if (f is String) ...[
+          // Los títulos solo hacen falta si hay más de una sección (RN-REC-13).
+          if (seccionesDe(r.ingredientes).length > 1 && r.ingredientes.any((i) => i.seccion == f))
+            Padding(padding: const EdgeInsets.only(top: 12, bottom: 2), child: Text(nombreSeccion(f), style: titulo(15.5))),
+        ] else if (r.ingredientes.indexOf(f as IngredienteReceta) case final i)
+          CheckboxListTile(
+            contentPadding: EdgeInsets.zero,
+            controlAffinity: ListTileControlAffinity.leading,
+            activeColor: Paleta.verde,
+            dense: true,
+            value: tengo.contains(i),
+            onChanged: (_) => setState(() => tengo.contains(i) ? tengo.remove(i) : tengo.add(i)),
+            title: Row(children: [
+              Expanded(child: Text(r.ingredientes[i].nombre, style: const TextStyle(fontSize: 14.5))),
+              Text(formatearCantidad(r.ingredientes[i].cantidad * factor, r.ingredientes[i].unidad),
+                  style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 14.5)),
+            ]),
+          ),
     ]);
 
     final pasos = Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
