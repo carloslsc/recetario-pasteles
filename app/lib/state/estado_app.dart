@@ -10,6 +10,7 @@ import '../logic/despensa.dart';
 import '../logic/importacion.dart';
 import '../models/ajustes.dart';
 import '../models/despensa.dart';
+import '../models/gasto.dart';
 import '../models/modelo3d.dart';
 import '../models/receta.dart';
 import '../services/repositorio_nube.dart';
@@ -31,6 +32,9 @@ class EstadoApp extends ChangeNotifier {
   List<ItemDespensa> despensa = [];
   List<Modelo3D> modelos = [];
   Ajustes ajustes = Ajustes();
+
+  /// Historial de compras (RN-GAS-01).
+  List<Gasto> gastos = [];
 
   /// Lista de compras activa: id de receta → número de pasteles.
   Map<String, int> pastelesPorReceta = {};
@@ -72,6 +76,7 @@ class EstadoApp extends ChangeNotifier {
       despensa = [...d.despensa];
       modelos = [...d.modelos];
       ajustes = d.ajustes ?? Ajustes();
+      gastos = [...d.gastos];
       for (final r in recetas) {
         r.modelo3dId = modelos.where((m) => m.recetaId == r.id).firstOrNull?.id;
       }
@@ -96,6 +101,7 @@ class EstadoApp extends ChangeNotifier {
         'recetas': {for (final r in recetas) r.id: jsonEncode(recetaAFila(r))},
         'despensa': {for (final d in despensa) d.id: jsonEncode(despensaAFila(d))},
         'modelos_3d': {for (final m in modelos.where((m) => !m.temporal)) m.id: jsonEncode(modeloAFila(m))},
+        'gastos': {for (final g in gastos) g.id: jsonEncode(g.toJson())},
         'ajustes': {'marca': jsonEncode(ajustes.toJson())},
         'compras': {'lista': jsonEncode({'pasteles': pastelesPorReceta, 'comprados': comprados.toList()})},
       };
@@ -154,6 +160,7 @@ class EstadoApp extends ChangeNotifier {
         modelos = (j['modelos'] as List).map((e) => Modelo3D.fromJson(e as Map<String, dynamic>)).toList();
         pastelesPorReceta = (j['compras'] as Map<String, dynamic>? ?? {}).map((k, v) => MapEntry(k, v as int));
         comprados = _clavesAlDia(((j['comprados'] as List?) ?? []).cast<String>());
+        gastos = ((j['gastos'] as List?) ?? []).map((e) => Gasto.fromJson(e as Map<String, dynamic>)).toList();
         ajustes = Ajustes.fromJson(j['ajustes'] as Map<String, dynamic>? ?? {});
       } catch (_) {
         _cargarEjemplo();
@@ -169,6 +176,7 @@ class EstadoApp extends ChangeNotifier {
     modelos = modelosEjemplo();
     pastelesPorReceta = {'r-tres-leches': 3, 'r-red-velvet': 1};
     comprados = {};
+    gastos = [];
   }
 
   Future<void> _guardar() async {
@@ -184,6 +192,7 @@ class EstadoApp extends ChangeNotifier {
         'compras': pastelesPorReceta,
         'comprados': comprados.toList(),
         'ajustes': ajustes.toJson(),
+        'gastos': gastos.map((g) => g.toJson()).toList(),
       }),
     );
   }
@@ -318,7 +327,7 @@ class EstadoApp extends ChangeNotifier {
     _cambio();
   }
 
-  /// Pasa a la despensa lo comprado (marcado) y reinicia los checks (RN-COM-06).
+  /// Pasa a la despensa lo comprado (marcado), lo registra como gasto de hoy y reinicia los checks (RN-COM-06, RN-GAS-01).
   int guardarCompradosEnDespensa() {
     var n = 0;
     for (final l in lineasCompra.where((l) => comprados.contains(l.clave) && l.comprar > 0)) {
@@ -328,6 +337,15 @@ class EstadoApp extends ChangeNotifier {
       } else {
         despensa.add(ItemDespensa(nombre: l.nombre, tipo: l.tipo, cantidadBase: l.comprar));
       }
+      gastos.add(Gasto(
+        fecha: DateTime.now(),
+        ingrediente: l.nombre,
+        tipo: l.tipo,
+        cantidadBase: l.comprar,
+        costo: l.costo,
+        origen: OrigenGasto.compra,
+        pasteles: l.porReceta.map((r, c) => MapEntry(r, c / l.necesitas)),
+      ));
       n++;
     }
     comprados.clear();
@@ -337,10 +355,23 @@ class EstadoApp extends ChangeNotifier {
 
   // ---------- Despensa ----------
   /// Devuelve false, sin guardar, si ese ingrediente ya está con la misma medida (RN-DES-05).
-  bool guardarItemDespensa(ItemDespensa item, {ItemDespensa? reemplaza}) {
+  /// Con [comprado], lo que aumentó se registra como gasto de hoy (RN-GAS-01).
+  bool guardarItemDespensa(ItemDespensa item, {ItemDespensa? reemplaza, bool comprado = false}) {
     final clave = claveLinea(item.nombre, item.tipo);
     final esElMismo = reemplaza != null && claveLinea(reemplaza.nombre, reemplaza.tipo) == clave;
     if (!esElMismo && enDespensa(despensa, item.nombre, item.tipo) != null) return false;
+    final aumento = item.cantidadBase - (esElMismo ? reemplaza.cantidadBase : 0);
+    if (comprado && aumento > 0) {
+      final precio = item.precioPorUnidadBase;
+      gastos.add(Gasto(
+        fecha: DateTime.now(),
+        ingrediente: item.nombre,
+        tipo: item.tipo,
+        cantidadBase: aumento,
+        costo: precio == null ? null : aumento * precio,
+        origen: OrigenGasto.despensa,
+      ));
+    }
     if (reemplaza != null) despensa.remove(reemplaza);
     despensa.add(item);
     despensa.sort((a, b) => a.nombre.compareTo(b.nombre));
@@ -350,6 +381,20 @@ class EstadoApp extends ChangeNotifier {
 
   void eliminarItemDespensa(ItemDespensa item) {
     despensa.remove(item);
+    _cambio();
+  }
+
+  // ---------- Gastos ----------
+  /// Si la despensa no tenía precio para ese ingrediente, se queda con este (RN-GAS-02).
+  void ponerCosto(Gasto g, double costo) {
+    g.costo = costo;
+    final d = enDespensa(despensa, g.ingrediente, g.tipo);
+    if (d != null && costo > 0) d.precioPorUnidadBase ??= costo / g.cantidadBase;
+    _cambio();
+  }
+
+  void eliminarGasto(Gasto g) {
+    gastos.remove(g);
     _cambio();
   }
 

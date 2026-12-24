@@ -26,10 +26,11 @@ reglas en `03` y su flujo en `02`.
 | P10 | **Mejorar el escáner** | Propuesta: cambiar Tesseract por PaddleOCR (PP-OCRv5 latino) en el navegador, gratis y sin servidor. En las 2 hojas de prueba leyó bien todas las cantidades impresas (medido en PC, falta en navegador y teléfono) | Decisión del dueño |
 | P11 | **Modelo 3D desde video** | Servidor con GPU (RN-3D-04, RN-3D-08) | Presupuesto |
 | P12 | **Modelo 3D desde fotos** | Propuesta: Edge Function + API de pago por modelo; alternativa gratis: app de fotogrametría y subir el GLB | Decisión del dueño |
+| P13 | **Fondo de la tarjeta en «Ver como cliente»** | Cambiar el color de fondo de la tarjeta (`app/web/cliente.html` y la vista previa de Ajustes) y comprobar que nombre, precio, descripción, alérgenos y color de la marca contrasten bien (4.5:1) | Falta que el dueño diga el color |
 
 Aplazado por el dueño: verificación en dos pasos.
 
-Hecho: ajustes de marca; catálogo de alérgenos; enviar por WhatsApp; marca y modelo 3D en la página del cliente; modelos 3D y hoja original en la nube; PDF y varias fotos en el escáner; descripción, precio y foto para el cliente, con icono si faltan;
+Hecho: vista de administrador con gastos; ajustes de marca; catálogo de alérgenos; enviar por WhatsApp; marca y modelo 3D en la página del cliente; modelos 3D y hoja original en la nube; PDF y varias fotos en el escáner; descripción, precio y foto para el cliente, con icono si faltan;
 enlace de solo lectura; login una vez por dispositivo; cambiar contraseña.
 
 ## Pendientes conocidos de la v0.1

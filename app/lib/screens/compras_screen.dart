@@ -88,6 +88,11 @@ class _ComprasScreenState extends State<ComprasScreen> {
           icon: const Icon(Icons.kitchen_outlined),
           label: const Text('Editar despensa'),
         ),
+        TextButton.icon(
+          onPressed: () => seccionActual.value = Seccion.gastos,
+          icon: const Icon(Icons.bar_chart),
+          label: const Text('Ver gastos'),
+        ),
         if (seleccion.isNotEmpty)
           TextButton.icon(
             onPressed: () async {

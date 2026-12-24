@@ -94,6 +94,7 @@ class DespensaScreen extends StatelessWidget {
     final conocidos = ingredientesDeRecetas(estado.recetas);
     var nombre = item?.nombre ?? elegido!.nombre;
     var tipo = item?.tipo ?? tipoInicial!;
+    var comprado = item == null;
     String? error;
     final esGrande = item != null && item.tipo != TipoUnidad.piezas;
     final cantidad = TextEditingController(
@@ -167,6 +168,18 @@ class DespensaScreen extends StatelessWidget {
                 keyboardType: const TextInputType.numberWithOptions(decimal: true),
                 decoration: InputDecoration(labelText: 'Precio aprox. (opcional)', prefixText: '\$ ', suffixText: 'por $unidadGrande'),
               ),
+              // RN-GAS-01: corregir una cantidad no es un gasto; por eso se pregunta.
+              CheckboxListTile(
+                value: comprado,
+                onChanged: (v) => set(() => comprado = v!),
+                contentPadding: EdgeInsets.zero,
+                controlAffinity: ListTileControlAffinity.leading,
+                title: const Text('Lo compré hoy', style: TextStyle(fontSize: 14.5)),
+                subtitle: Text(
+                  item == null ? 'Se suma a tus gastos.' : 'Se suma a tus gastos lo que aumentó.',
+                  style: const TextStyle(fontSize: 12.5, color: Paleta.tenue),
+                ),
+              ),
             ]),
           ),
           actions: [
@@ -188,6 +201,7 @@ class DespensaScreen extends StatelessWidget {
                 final guardado = estado.guardarItemDespensa(
                   ItemDespensa(nombre: nombre, tipo: tipo, cantidadBase: cant * factor, precioPorUnidadBase: pr == null ? null : pr / factor),
                   reemplaza: item,
+                  comprado: comprado,
                 );
                 if (!guardado) return set(() => error = 'Ya está en tu despensa con esa medida. Edita ese en la lista.');
                 Navigator.pop(c);

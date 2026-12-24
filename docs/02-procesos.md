@@ -76,6 +76,13 @@ Elegir archivo → Relacionar columnas → Comprobar y editar → Importar
    (RN-DES-01, RN-DES-02). ✅
 3. Eliminar desde el mismo diálogo. ✅
 
+## P-GAS · Ver gastos (administrador)
+
+1. Sección **Administrador** (en teléfono: menú ⋮ de Inicio, o «Ver gastos» en Compras). ✅
+2. Elegir Día, Semana o Mes (RN-GAS-03). Tocar una barra o usar las flechas cambia el periodo. ✅
+3. Se ve el total, el periodo anterior, el gasto por pastel y por ingrediente (RN-GAS-04) y cada compra. ✅
+4. Tocar una compra permite poner lo pagado o eliminarla (RN-GAS-02, RN-GAS-05). ✅
+
 ## P-BUS · Buscar recetas
 
 1. Escribir en el buscador de Inicio lleva a la sección **Buscar**. ✅

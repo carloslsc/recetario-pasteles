@@ -57,6 +57,7 @@ class _InicioScreenState extends State<InicioScreen> {
                           si: 'Restablecer')) {
                     await estado.restablecerEjemplo();
                   }
+                  if (v == 'gastos') seccionActual.value = Seccion.gastos;
                   if (v == 'ajustes') seccionActual.value = Seccion.ajustes;
                   if (v == 'contrasena' && context.mounted) await cambiarContrasena(context, estado.alCambiarContrasena!);
                   // RN-NUB-02: no perder cambios pendientes al salir.
@@ -69,6 +70,7 @@ class _InicioScreenState extends State<InicioScreen> {
                   }
                 },
                 itemBuilder: (_) => [
+                  const PopupMenuItem(value: 'gastos', child: Text('Administrador (gastos)')),
                   const PopupMenuItem(value: 'ajustes', child: Text('Ajustes')),
                   if (estado.nube == null) const PopupMenuItem(value: 'reset', child: Text('Restablecer datos de ejemplo')),
                   if (estado.alCambiarContrasena != null)

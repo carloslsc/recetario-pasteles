@@ -77,6 +77,7 @@ Definición: `supabase/migrations/`. Conversión fila ↔ modelo: `app/lib/servi
 | `despensa` | (usuario_id, id) | Campos de ItemDespensa |
 | `compartidos` | token | Enlace de cliente: una receta por clave (RN-CLI-03) |
 | `ajustes` | usuario_id | Marca: empresa, fuente, color, logo; y el catálogo de `alergenos` |
+| `gastos` | Historial de compras: fecha, ingrediente, tipo, cantidad_base, costo (opcional), origen (compra · despensa) y `pasteles` (receta → parte del gasto) |
 | `modelos_3d` | (usuario_id, id) | Ficha del modelo; `archivo` es la ruta en el bucket `modelos` y `receta_id` su receta |
 | `compras` | usuario_id | Una lista activa: `pasteles` {recetaId: n} y `comprados` [clave] |
 

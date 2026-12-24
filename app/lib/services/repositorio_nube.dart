@@ -5,6 +5,7 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../models/ajustes.dart';
 import '../models/despensa.dart';
+import '../models/gasto.dart';
 import '../models/modelo3d.dart';
 import '../models/receta.dart';
 
@@ -16,6 +17,7 @@ class DatosNube {
     this.recetas = const [],
     this.despensa = const [],
     this.modelos = const [],
+    this.gastos = const [],
     this.ajustes,
     this.pasteles = const {},
     this.comprados = const {},
@@ -23,6 +25,7 @@ class DatosNube {
   final List<Receta> recetas;
   final List<ItemDespensa> despensa;
   final List<Modelo3D> modelos;
+  final List<Gasto> gastos;
   final Ajustes? ajustes;
   final Map<String, int> pasteles;
   final Set<String> comprados;
@@ -32,7 +35,7 @@ class DatosNube {
 abstract class RepositorioNube {
   Future<DatosNube> cargar();
 
-  /// Inserta o actualiza filas de 'recetas', 'despensa', 'modelos_3d', 'compras' o 'ajustes'.
+  /// Inserta o actualiza filas de 'recetas', 'despensa', 'modelos_3d', 'gastos', 'compras' o 'ajustes'.
   Future<void> guardar(String tabla, List<Fila> filas);
   Future<void> borrar(String tabla, List<String> ids);
 
@@ -76,6 +79,7 @@ class RepositorioSupabase implements RepositorioNube {
     final recetas = await _todas('recetas');
     final despensa = await _todas('despensa');
     final modelos = await _todas('modelos_3d');
+    final gastos = await _todas('gastos');
     final ajustes = await _db.from('ajustes').select().maybeSingle();
     final compras = await _db.from('compras').select().maybeSingle();
     return DatosNube(
@@ -84,6 +88,7 @@ class RepositorioSupabase implements RepositorioNube {
       modelos: [
         for (final f in modelos) modeloDeFila(f)..url = f['archivo'] == null ? null : urlModelo(f['archivo'] as String),
       ]..sort((a, b) => b.creadoEn.compareTo(a.creadoEn)),
+      gastos: gastos.map(Gasto.fromJson).toList(),
       ajustes: ajustes == null ? null : Ajustes.fromJson(ajustes),
       pasteles: ((compras?['pasteles'] as Map?) ?? {}).map((k, v) => MapEntry(k as String, (v as num).toInt())),
       comprados: ((compras?['comprados'] as List?) ?? []).cast<String>().toSet(),

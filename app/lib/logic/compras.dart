@@ -12,6 +12,7 @@ class LineaCompra {
     required this.necesitas,
     required this.tienes,
     this.precioPorUnidadBase,
+    this.porReceta = const {},
   });
 
   /// claveIngrediente + tipo de unidad. Identifica la línea (y su check).
@@ -21,6 +22,9 @@ class LineaCompra {
   final double necesitas;
   final double tienes;
   final double? precioPorUnidadBase;
+
+  /// Nombre de la receta → cuánto necesita de este ingrediente. Reparte el gasto por pastel (RN-GAS-04).
+  final Map<String, double> porReceta;
 
   double get comprar => (necesitas - tienes) > 0 ? necesitas - tienes : 0;
   bool get alcanza => comprar == 0;
@@ -47,13 +51,17 @@ List<LineaCompra> calcularCompras({
   final total = <String, double>{};
   final nombres = <String, String>{}; // por ingrediente: mismo nombre aunque se mida distinto
   final tipos = <String, TipoUnidad>{};
+  final porReceta = <String, Map<String, double>>{};
 
   for (final r in recetas) {
     final n = pastelesPorReceta[r.id] ?? 0;
     if (n <= 0) continue;
     for (final ing in r.ingredientes) {
       final clave = claveLinea(ing.nombre, ing.unidad.tipo);
-      total[clave] = (total[clave] ?? 0) + ing.unidad.aBase(ing.cantidad) * n;
+      final cuanto = ing.unidad.aBase(ing.cantidad) * n;
+      total[clave] = (total[clave] ?? 0) + cuanto;
+      final partes = porReceta.putIfAbsent(clave, () => {});
+      partes[r.nombre] = (partes[r.nombre] ?? 0) + cuanto;
       nombres.putIfAbsent(claveIngrediente(ing.nombre), () => capitalizar(ing.nombre.trim()));
       tipos[clave] = ing.unidad.tipo;
     }
@@ -76,6 +84,7 @@ List<LineaCompra> calcularCompras({
       necesitas: total[clave]!,
       tienes: tienes[clave] ?? 0,
       precioPorUnidadBase: precios[clave],
+      porReceta: porReceta[clave]!,
     );
   }).toList();
   lineas.sort((a, b) => a.nombre.compareTo(b.nombre));

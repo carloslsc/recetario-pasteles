@@ -10,6 +10,7 @@ import 'package:recetario/data/datos_ejemplo.dart';
 import 'package:recetario/main.dart';
 import 'package:recetario/models/ajustes.dart';
 import 'package:recetario/models/despensa.dart';
+import 'package:recetario/models/gasto.dart';
 import 'package:recetario/models/modelo3d.dart';
 import 'package:recetario/models/receta.dart';
 import 'package:recetario/screens/sesion_screen.dart';
@@ -155,6 +156,12 @@ void main() {
     for (final c in despensaAFila(despensaEjemplo().first).keys) {
       expect(tabla('despensa'), contains(RegExp('\\n  $c ')));
     }
+    final gastos = File('../supabase/migrations/20261228000000_gastos.sql').readAsStringSync();
+    final g = Gasto(fecha: DateTime(2026, 12, 1), ingrediente: 'Harina', tipo: TipoUnidad.masa, cantidadBase: 5, origen: OrigenGasto.compra, pasteles: {'A': 1});
+    for (final c in g.toJson().keys) {
+      expect(gastos, contains(RegExp('\\n  $c ')));
+    }
+    expect(Gasto.fromJson(g.toJson()).toJson(), g.toJson());
   });
 
   test('una cuenta vacía no recibe datos de ejemplo ni escribe al cargar', () async {

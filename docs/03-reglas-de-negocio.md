@@ -43,7 +43,7 @@ Estado: ✅ implementada en la versión preliminar · 🔜 pendiente (requiere b
 | RN-REC-09 | El costo, si se indica, no puede ser negativo. Es el costo de **un** pastel. El costo por porción = costo ÷ porciones. | ✅ | `validarReceta`, detalle |
 | RN-REC-10 | Al ver una receta, cambiar las porciones **escala** todas las cantidades por (porciones nuevas ÷ porciones originales) solo en pantalla; no modifica la receta. | ✅ | `receta_detalle_screen.dart` |
 | RN-REC-11 | Eliminar una receta pide confirmación, la quita de la lista de compras y desvincula su modelo 3D (el modelo no se borra). | ✅ | `EstadoApp.eliminarReceta` |
-| RN-REC-12 | Alérgenos sugeridos: Gluten, Lácteos, Huevo, Nueces, Cacahuate, Soya. | ✅ | `alergenosConocidos` |
+| RN-REC-12 | Alérgenos sugeridos: Gluten, Lácteos, Huevo, Nueces, Cacahuate, Soya. | ✅ | `logic/alergenos.dart` |
 
 ## RN-BUS · Búsqueda
 
@@ -96,7 +96,7 @@ Estado: ✅ implementada en la versión preliminar · 🔜 pendiente (requiere b
 | RN-COM-03 | Comprar = máx(0, necesitas − lo que hay en la despensa). Si comprar = 0, la línea va a «Ya tengo». | ✅ | `LineaCompra.comprar` |
 | RN-COM-04 | Costo aprox. de una línea = comprar × precio por unidad base de la despensa. Si no hay precio, no suma y se indica cuántas líneas no tienen precio. El total muestra solo lo **no marcado**. | ✅ | `compras_screen.dart` |
 | RN-COM-05 | Cada línea se puede marcar/desmarcar (check). Los checks se identifican por la clave de la línea y se guardan. | ✅ | `EstadoApp.alternarComprado` |
-| RN-COM-06 | «Guardar comprados en la despensa» suma a la despensa lo que se compró de cada línea marcada y borra los checks. El botón va arriba de la lista. | ✅ | `guardarCompradosEnDespensa` |
+| RN-COM-06 | «Guardar comprados en la despensa» suma a la despensa lo que se compró de cada línea marcada, lo registra como gasto (RN-GAS-01) y borra los checks. El botón va arriba de la lista. | ✅ | `guardarCompradosEnDespensa` |
 | RN-COM-07 | Vaciar la lista pide confirmación. | ✅ | `compras_screen.dart` |
 | RN-COM-08 | Compartir / imprimir la lista. | 🔜 | — |
 | RN-COM-09 | Cada receta del catálogo y del buscador tiene un botón de carrito que suma 1 pastel a la lista y muestra cuántos lleva. | ✅ | `BotonCompras` |
@@ -154,6 +154,16 @@ Estado: ✅ implementada en la versión preliminar · 🔜 pendiente (requiere b
 | RN-MAR-03 | Color de una paleta o `#RRGGBB`. Si se lee mal sobre blanco (contraste < 3) se avisa, sin impedirlo. | ✅ | `logic/marca.dart` |
 | RN-MAR-04 | El dueño agrega y quita alérgenos del catálogo (máx. 40, sin repetidos). Los propios se sugieren al escanear si su nombre aparece en los ingredientes. El editor y el filtro «Sin …» ofrecen el catálogo más los que ya usan las recetas; acentos y mayúsculas no cuentan. | ✅ | `logic/alergenos.dart`, `ajustes_screen.dart` |
 | RN-MAR-05 | Quitar un alérgeno del catálogo **no lo borra de las recetas** que lo usan ni de sus enlaces. | ✅ | `opcionesAlergenos` |
+
+## RN-GAS · Gastos (vista de administrador)
+
+| ID | Regla | Estado | Dónde |
+|---|---|---|---|
+| RN-GAS-01 | Un gasto se registra con la fecha de hoy al «Guardar comprados en la despensa», y al agregar o aumentar algo en Despensa con «Lo compré hoy» marcado (marcado al agregar, desmarcado al editar). No se registran compras anteriores a esta función. | ✅ | `EstadoApp`, tabla `gastos` |
+| RN-GAS-02 | Costo = cantidad comprada × precio de la despensa; se puede corregir con lo pagado. Sin precio **no suma** y se avisa; al ponerlo, también queda en la despensa si no tenía. | ✅ | `ponerCosto`, `gastos_screen.dart` |
+| RN-GAS-03 | Se agrupa por día, semana (de lunes a domingo) o mes, según la fecha del dispositivo al comprar. | ✅ | `Periodo` |
+| RN-GAS-04 | El gasto de un ingrediente se reparte entre los pasteles según cuánto necesita cada uno. Lo agregado directo en Despensa va a «Sin pastel asignado». | ✅ | `LineaCompra.porReceta`, `ResumenGastos` |
+| RN-GAS-05 | Eliminar un gasto pide confirmación y no cambia la despensa. | ✅ | `eliminarGasto` |
 
 ## RN-NUB · Guardado en la nube
 

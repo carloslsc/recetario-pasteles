@@ -6,6 +6,7 @@ import 'buscar_screen.dart';
 import 'compras_screen.dart';
 import 'despensa_screen.dart';
 import 'escanear_screen.dart';
+import 'gastos_screen.dart';
 import 'importar_screen.dart';
 import 'inicio_screen.dart';
 import 'modelos_screen.dart';
@@ -19,6 +20,7 @@ enum Seccion {
   modelos('Modelos 3D', Icons.view_in_ar_outlined, Icons.view_in_ar),
   importar('Importar hojas', Icons.table_chart_outlined, Icons.table_chart),
   despensa('Despensa', Icons.kitchen_outlined, Icons.kitchen),
+  gastos('Administrador', Icons.bar_chart_outlined, Icons.bar_chart),
   ajustes('Ajustes', Icons.settings_outlined, Icons.settings);
 
   const Seccion(this.etiqueta, this.icono, this.iconoActivo);
@@ -46,6 +48,7 @@ class Shell extends StatelessWidget {
         Seccion.modelos => const ModelosScreen(),
         Seccion.importar => const ImportarScreen(),
         Seccion.despensa => const DespensaScreen(),
+        Seccion.gastos => const GastosScreen(),
         Seccion.ajustes => const AjustesScreen(),
       };
 
