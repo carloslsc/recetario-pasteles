@@ -55,11 +55,12 @@ List<ResultadoBusqueda> buscarRecetas(
   final palabras = normalizar(f.texto).split(' ').where((p) => p.isNotEmpty).toList();
   final res = <ResultadoBusqueda>[];
 
+  final sin = f.sinAlergenos.map(normalizar).toSet();
   for (final r in recetas) {
     if (f.categoria != null && r.categoria != f.categoria) continue;
     if (f.maxMinutos != null && (r.tiempoTotalMin == null || r.tiempoTotalMin! > f.maxMinutos!)) continue;
     if (f.dificultad != null && r.dificultad != f.dificultad) continue;
-    if (f.sinAlergenos.any(r.alergenos.contains)) continue;
+    if (r.alergenos.any((a) => sin.contains(normalizar(a)))) continue;
     if (f.soloCon3D && !conModelo.contains(r.id)) continue;
     if (f.soloFavoritas && !r.favorita) continue;
 

@@ -21,8 +21,6 @@ enum Dificultad {
 
 const categorias = ['Pasteles', 'Cheesecakes', 'Cupcakes', 'Tartas', 'Galletas', 'Postres fríos', 'Otros'];
 
-const alergenosConocidos = ['Gluten', 'Lácteos', 'Huevo', 'Nueces', 'Cacahuate', 'Soya'];
-
 class IngredienteReceta {
   IngredienteReceta({
     required this.nombre,

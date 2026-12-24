@@ -152,6 +152,8 @@ Estado: ✅ implementada en la versión preliminar · 🔜 pendiente (requiere b
 | RN-MAR-01 | Un logo y un nombre (máx. 60) por cuenta, opcionales. Aparecen en todos los enlaces compartidos, también en los ya enviados. | ✅ | `ajustes_screen.dart`, tabla `ajustes` |
 | RN-MAR-02 | 8 fuentes para el nombre, con los archivos en la propia página (no se piden a Google desde la página del cliente). | ✅ | `FuenteMarca`, `web/fuentes/` |
 | RN-MAR-03 | Color de una paleta o `#RRGGBB`. Si se lee mal sobre blanco (contraste < 3) se avisa, sin impedirlo. | ✅ | `logic/marca.dart` |
+| RN-MAR-04 | El dueño agrega y quita alérgenos del catálogo (máx. 40, sin repetidos). Los propios se sugieren al escanear si su nombre aparece en los ingredientes. El editor y el filtro «Sin …» ofrecen el catálogo más los que ya usan las recetas; acentos y mayúsculas no cuentan. | ✅ | `logic/alergenos.dart`, `ajustes_screen.dart` |
+| RN-MAR-05 | Quitar un alérgeno del catálogo **no lo borra de las recetas** que lo usan ni de sus enlaces. | ✅ | `opcionesAlergenos` |
 
 ## RN-NUB · Guardado en la nube
 

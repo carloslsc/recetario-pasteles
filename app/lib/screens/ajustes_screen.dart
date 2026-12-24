@@ -2,7 +2,9 @@ import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:image_picker/image_picker.dart';
 
+import '../logic/alergenos.dart';
 import '../logic/marca.dart';
+import '../core/texto.dart' show capitalizar;
 import '../models/ajustes.dart';
 import '../state/estado_app.dart';
 import '../ui/comunes.dart';
@@ -26,6 +28,8 @@ class _AjustesScreenState extends State<AjustesScreen> {
 
   Ajustes? _a;
   late final TextEditingController _color = TextEditingController(text: _a!.color);
+  final _alergeno = TextEditingController();
+  String? _errorAlergeno;
   bool _subiendo = false, _cambios = false;
 
   @override
@@ -37,6 +41,7 @@ class _AjustesScreenState extends State<AjustesScreen> {
   @override
   void dispose() {
     _color.dispose();
+    _alergeno.dispose();
     super.dispose();
   }
 
@@ -60,6 +65,25 @@ class _AjustesScreenState extends State<AjustesScreen> {
     } finally {
       if (mounted) setState(() => _subiendo = false);
     }
+  }
+
+  void _agregarAlergeno() {
+    final error = validarAlergeno(_alergeno.text, _a!.alergenos);
+    if (error != null) return setState(() => _errorAlergeno = error);
+    _cambiar(() {
+      _a!.alergenos.add(capitalizar(_alergeno.text.trim()));
+      _alergeno.clear();
+      _errorAlergeno = null;
+    });
+  }
+
+  Future<void> _quitarAlergeno(String a) async {
+    final usan = EstadoScope.of(context).recetas.where((r) => r.alergenos.contains(a)).length;
+    if (usan > 0 &&
+        !await confirmar(context, 'Quitar "$a"',
+            '$usan ${usan == 1 ? 'receta lo usa y lo conservará' : 'recetas lo usan y lo conservarán'}. Solo dejará de ofrecerse en las demás.',
+            si: 'Quitar')) return;
+    if (mounted) _cambiar(() => _a!.alergenos.remove(a));
   }
 
   void _guardar() {
@@ -151,6 +175,27 @@ class _AjustesScreenState extends State<AjustesScreen> {
         const Aviso(texto: 'Este color es muy claro: tus clientes leerán el nombre con dificultad.', tipo: 'ambar', icono: Icons.visibility_off_outlined),
       ],
       const SizedBox(height: 22),
+      Text('Catálogo de alérgenos', style: titulo(18)),
+      const SizedBox(height: 4),
+      const Text('Son las opciones que aparecen al crear una receta.', style: TextStyle(fontSize: 13, color: Paleta.tenue)),
+      const SizedBox(height: 8),
+      Wrap(spacing: 8, runSpacing: 8, children: [
+        for (final al in a.alergenos)
+          InputChip(label: Text(al), deleteButtonTooltipMessage: 'Quitar $al', onDeleted: () => _quitarAlergeno(al)),
+      ]),
+      const SizedBox(height: 10),
+      Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        Expanded(
+          child: TextField(
+            controller: _alergeno,
+            onSubmitted: (_) => _agregarAlergeno(),
+            decoration: InputDecoration(labelText: 'Nuevo alérgeno', hintText: 'Ej. Ajonjolí', errorText: _errorAlergeno),
+          ),
+        ),
+        const SizedBox(width: 8),
+        OutlinedButton.icon(onPressed: _agregarAlergeno, icon: const Icon(Icons.add), label: const Text('Agregar')),
+      ]),
+      const SizedBox(height: 22),
       FilledButton(
         onPressed: _cambios && !_subiendo && colorValido ? _guardar : null,
         child: Text(_cambios ? 'Guardar' : 'Guardado'),
@@ -196,7 +241,7 @@ class _AjustesScreenState extends State<AjustesScreen> {
         ancho: 980,
         child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
           Text('Ajustes', style: titulo(movil ? 26 : 32)),
-          const Text('Tu marca aparece en los enlaces que compartes con clientes.', style: TextStyle(color: Paleta.tenue)),
+          const Text('Tu marca, que aparece en los enlaces que compartes, y tu catálogo de alérgenos.', style: TextStyle(color: Paleta.tenue)),
           const SizedBox(height: 20),
           LayoutBuilder(
             builder: (context, c) => c.maxWidth >= 720

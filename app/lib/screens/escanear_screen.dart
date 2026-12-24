@@ -78,7 +78,7 @@ class _EscanearScreenState extends State<EscanearScreen> {
     setState(() => procesando = true);
     final Receta receta;
     try {
-      receta = await servicio.procesar(paginas);
+      receta = await servicio.procesar(paginas, alergenos: EstadoScope.of(context).ajustes.alergenos);
     } on LecturaVacia {
       if (mounted) mostrarMensaje(context, 'No se encontró texto legible. Toma la foto más cerca, de frente y con buena luz.');
       return;

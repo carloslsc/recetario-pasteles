@@ -3,6 +3,7 @@ import 'package:image_picker/image_picker.dart';
 
 import '../core/texto.dart' show leerMinutos;
 import '../core/unidades.dart';
+import '../logic/alergenos.dart';
 import '../logic/validacion.dart';
 import '../models/receta.dart';
 import '../state/estado_app.dart';
@@ -268,7 +269,7 @@ class _RecetaEditorScreenState extends State<RecetaEditorScreen> {
               ),
             const SizedBox(height: 8),
             Wrap(spacing: 8, runSpacing: 8, children: [
-              for (final a in alergenosConocidos)
+              for (final a in opcionesAlergenos(EstadoScope.of(context).ajustes.alergenos, w.alergenos))
                 FilterChip(
                   label: Text(a),
                   selected: w.alergenos.contains(a),

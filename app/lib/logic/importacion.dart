@@ -6,6 +6,7 @@ import 'package:excel/excel.dart';
 
 import '../core/texto.dart';
 import '../models/receta.dart';
+import 'alergenos.dart';
 import 'ingredientes_texto.dart';
 import 'validacion.dart';
 
@@ -127,8 +128,9 @@ CampoImportacion adivinarCampo(String encabezado) {
 List<FilaImportada> convertirFilas(
   TablaImportada tabla,
   List<CampoImportacion> mapeo,
-  List<Receta> existentes,
-) {
+  List<Receta> existentes, {
+  List<String> alergenos = alergenosIniciales,
+}) {
   final res = <FilaImportada>[];
   for (var i = 0; i < tabla.filas.length; i++) {
     final fila = tabla.filas[i];
@@ -168,7 +170,10 @@ List<FilaImportada> convertirFilas(
     final costo = valor(CampoImportacion.costo).replaceAll(RegExp(r'[^\d.,]'), '').replaceAll(',', '');
     if (costo.isNotEmpty) r.costoAprox = double.tryParse(costo);
     final al = valor(CampoImportacion.alergenos);
-    if (al.isNotEmpty) r.alergenos = al.split(RegExp(r'[,;/]')).map((e) => capitalizar(e.trim())).where((e) => e.isNotEmpty).toList();
+    if (al.isNotEmpty) {
+      final nombres = al.split(RegExp(r'[,;/]')).where((e) => e.trim().isNotEmpty);
+      r.alergenos = {for (final e in nombres) nombreDeCatalogo(e, alergenos)}.toList();
+    }
     r.notas = valor(CampoImportacion.notas);
 
     final f = FilaImportada(numero: i + 2, receta: r);

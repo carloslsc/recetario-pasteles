@@ -7,6 +7,7 @@ import 'dart:math';
 import '../core/texto.dart';
 import '../core/unidades.dart';
 import '../models/receta.dart';
+import 'alergenos.dart';
 import 'ingredientes_texto.dart';
 
 class PalabraLeida {
@@ -156,7 +157,7 @@ final _porciones =
 final _cn = RegExp(r'^(?:[ceo02(]/\d?[nuwm]{1,2}|[ce2][nuw])[.,]?$', caseSensitive: false);
 
 /// Arma la receta a partir de las páginas leídas. Lo dudoso queda marcado para revisar.
-Receta interpretarReceta(List<List<LineaLeida>> paginas, {required String id}) {
+Receta interpretarReceta(List<List<LineaLeida>> paginas, {required String id, List<String> alergenos = alergenosIniciales}) {
   final lineas = [
     for (final p in paginas)
       for (final l in p)
@@ -248,7 +249,7 @@ Receta interpretarReceta(List<List<LineaLeida>> paginas, {required String id}) {
     porciones: int.tryParse(porciones?[1] ?? porciones?[2] ?? '') ?? 8,
     temperaturaC: int.tryParse(temperatura?[1] ?? ''),
     horneadoMin: int.tryParse(minutos?[1] ?? ''),
-    alergenos: _alergenos(ingredientes, necesarios),
+    alergenos: sugerirAlergenos([...ingredientes.map((i) => i.nombre), ...necesarios], alergenos),
     origen: OrigenReceta.escaneo,
     ingredientes: ingredientes,
     pasos: listaPasos,
@@ -416,18 +417,4 @@ int? _temperatura(String leido) {
   final n = leido.replaceAll('o', '0');
   final v = int.parse(n.length == 4 && n.endsWith('0') ? n.substring(0, 3) : n);
   return v >= 100 && v <= 260 ? v : null;
-}
-
-/// Sugerencia según los ingredientes; el usuario la confirma siempre.
-List<String> _alergenos(List<IngredienteReceta> ingredientes, List<String> necesarios) {
-  final t = normalizar([...ingredientes.map((i) => i.nombre), ...necesarios].join(' '));
-  bool hay(String patron) => RegExp('\\b(?:$patron)').hasMatch(t);
-  return [
-    if (hay('harina|galleta|trigo|avena')) 'Gluten',
-    if (hay('leche|crema|queso|mantequilla|yogur|cajeta|philadelphia|ricota')) 'Lácteos',
-    if (hay('huevo|yema|clara|merengue')) 'Huevo',
-    if (hay('nuez|nueces|almendra|pistache|avellana')) 'Nueces',
-    if (hay('cacahuate')) 'Cacahuate',
-    if (hay('soya')) 'Soya',
-  ];
 }

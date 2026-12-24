@@ -76,7 +76,7 @@ Definición: `supabase/migrations/`. Conversión fila ↔ modelo: `app/lib/servi
 | `recetas` | (usuario_id, id) | Campos de Receta en snake_case. `ingredientes` es jsonb dentro de la receta, para guardarla completa en una sola operación. `hojas`: fotos de la hoja escaneada (bucket privado `hojas`). Para el cliente: `descripcion_cliente`, `precio`, `imagen` (ruta en el bucket `fotos`) |
 | `despensa` | (usuario_id, id) | Campos de ItemDespensa |
 | `compartidos` | token | Enlace de cliente: una receta por clave (RN-CLI-03) |
-| `ajustes` | usuario_id | Marca: empresa, fuente, color, logo |
+| `ajustes` | usuario_id | Marca: empresa, fuente, color, logo; y el catálogo de `alergenos` |
 | `modelos_3d` | (usuario_id, id) | Ficha del modelo; `archivo` es la ruta en el bucket `modelos` y `receta_id` su receta |
 | `compras` | usuario_id | Una lista activa: `pasteles` {recetaId: n} y `comprados` [clave] |
 

@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../logic/alergenos.dart';
 import '../logic/busqueda.dart';
 import '../models/receta.dart';
 import '../state/estado_app.dart';
@@ -49,7 +50,7 @@ class _BuscarScreenState extends State<BuscarScreen> {
         _chip('Menos de 2 h', filtros.maxMinutos == 120, () => filtros.maxMinutos = filtros.maxMinutos == 120 ? null : 120),
         for (final d in Dificultad.values)
           _chip(d.etiqueta, filtros.dificultad == d, () => filtros.dificultad = filtros.dificultad == d ? null : d),
-        for (final a in ['Gluten', 'Lácteos', 'Huevo', 'Nueces'])
+        for (final a in opcionesAlergenos(estado.ajustes.alergenos, estado.recetas.expand((r) => r.alergenos)))
           _chip('Sin ${a.toLowerCase()}', filtros.sinAlergenos.contains(a),
               () => filtros.sinAlergenos.contains(a) ? filtros.sinAlergenos.remove(a) : filtros.sinAlergenos.add(a)),
         _chip('Con modelo 3D', filtros.soloCon3D, () => filtros.soloCon3D = !filtros.soloCon3D),

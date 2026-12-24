@@ -55,7 +55,7 @@ class _ImportarScreenState extends State<ImportarScreen> {
 
   void _revisar() {
     final estado = EstadoScope.of(context);
-    final filas = convertirFilas(tabla!, mapeo, estado.recetas);
+    final filas = convertirFilas(tabla!, mapeo, estado.recetas, alergenos: estado.ajustes.alergenos);
     Navigator.of(context).push(MaterialPageRoute(builder: (_) => RevisarImportacionScreen(tabla: tabla!, filas: filas))).then((importo) {
       if (importo == true && mounted) setState(() => tabla = null);
     });

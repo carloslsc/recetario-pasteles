@@ -122,7 +122,8 @@ Elegir archivo → Relacionar columnas → Comprobar y editar → Importar
 ## P-MAR · Ajustes de la marca
 
 1. Sección **Ajustes** (en teléfono: menú ⋮ de Inicio): logo, nombre, fuente y color, con vista previa (RN-MAR). ✅
-2. «Guardar» lo aplica a todos los enlaces. ✅
+2. Catálogo de alérgenos: agregar y quitar; son las opciones del editor, del buscador y de lo que sugiere el escáner (RN-MAR-04, RN-MAR-05). ✅
+3. «Guardar» aplica la marca a todos los enlaces. ✅
 
 ## P-DATOS · Datos
 

@@ -1,9 +1,12 @@
 // Ajustes de la marca (RN-MAR).
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:recetario/logic/alergenos.dart';
+import 'package:recetario/logic/busqueda.dart';
 import 'package:recetario/logic/marca.dart';
 import 'package:recetario/main.dart';
 import 'package:recetario/models/ajustes.dart';
+import 'package:recetario/models/receta.dart';
 import 'package:recetario/screens/modelos_screen.dart';
 import 'package:recetario/screens/shell.dart';
 import 'package:recetario/state/estado_app.dart';
@@ -16,6 +19,18 @@ void main() {
     expect(normalizarColor('rojo'), isNull);
     expect(seLeeSobreBlanco('#9C1249'), isTrue);
     expect(seLeeSobreBlanco('#FFEB3B'), isFalse);
+  });
+
+  test('RN-MAR-04/05: sugerencias según el catálogo y sin perder los ya usados', () {
+    const ing = ['Harina', 'Leche', 'Fresa', 'Semillas de ajonjolí'];
+    expect(sugerirAlergenos(ing, alergenosIniciales), ['Gluten', 'Lácteos']);
+    expect(sugerirAlergenos(ing, ['Gluten', 'Fresas', 'Ajonjoli', 'Mariscos (todos)']), ['Gluten', 'Fresas', 'Ajonjoli']);
+    expect(opcionesAlergenos(['Gluten'], ['Soya', 'Gluten']), ['Gluten', 'Soya']);
+    expect(Ajustes.fromJson({'empresa': 'X'}).alergenos, alergenosIniciales);
+    expect(nombreDeCatalogo(' lacteos', alergenosIniciales), 'Lácteos');
+    expect(nombreDeCatalogo('kiwi', alergenosIniciales), 'Kiwi');
+    final r = Receta(id: 'a', nombre: 'Flan', alergenos: ['Lacteos']);
+    expect(buscarRecetas([r], FiltrosBusqueda()..sinAlergenos = {'Lácteos'}, []), isEmpty);
   });
 
   test('solo se acepta un GLB de verdad', () {
@@ -51,8 +66,14 @@ void main() {
       await tester.enterText(find.widgetWithText(TextField, 'Otro color'), '#ffeb3b');
       await tester.pumpAndSettle();
       expect(find.textContaining('muy claro'), findsOneWidget);
+      await tester.enterText(find.widgetWithText(TextField, 'Nuevo alérgeno'), 'lacteos');
+      await tocar(find.text('Agregar'));
+      expect(find.text('Ya está en el catálogo.'), findsOneWidget);
+      await tester.enterText(find.widgetWithText(TextField, 'Nuevo alérgeno'), 'ajonjolí');
+      await tocar(find.text('Agregar'));
+      await tocar(find.byTooltip('Quitar Lácteos'));
       await tocar(find.text('Guardar'));
-      expect(estado.ajustes.toJson(), {'empresa': 'Dulce Hogar', 'fuente': 'pacifico', 'color': '#FFEB3B', 'logo': null});
+      expect(estado.ajustes.toJson(), {'empresa': 'Dulce Hogar', 'fuente': 'pacifico', 'color': '#FFEB3B', 'logo': null, 'alergenos': ['Gluten', 'Huevo', 'Nueces', 'Cacahuate', 'Soya', 'Ajonjolí']});
       expect(nube.llamadas, ['guardar ajustes']);
     });
   }

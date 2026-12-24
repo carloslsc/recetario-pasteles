@@ -107,9 +107,10 @@ void main() {
   test('modelo 3D va a la nube y vuelve igual', () {
     final m = Modelo3D(id: 'm', nombre: 'Panqué', origen: OrigenModelo.subido, formato: Formato3D.glb, estado: EstadoModelo.listo, archivo: 'u/m.glb', recetaId: 'a', tamanoBytes: 9);
     expect(modeloAFila(modeloDeFila(modeloAFila(m))), modeloAFila(m));
-    final sql = File('../supabase/migrations/20261226000000_marca_y_modelos.sql').readAsStringSync();
+    final sql = File('../supabase/migrations/20261226000000_marca_y_modelos.sql').readAsStringSync() +
+        File('../supabase/migrations/20261227000000_alergenos.sql').readAsStringSync();
     for (final c in [...modeloAFila(m).keys, ...Ajustes().toJson().keys]) {
-      expect(sql, contains(RegExp('\\n  $c ')));
+      expect(sql, contains(RegExp('(\\n  |add column if not exists )$c ')));
     }
     for (final f in FuenteMarca.values) {
       expect(sql, contains("'${f.name}'"));
